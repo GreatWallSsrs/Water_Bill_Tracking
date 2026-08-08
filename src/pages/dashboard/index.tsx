@@ -1,259 +1,178 @@
 import { useState } from 'react'
 import { View, Text, ScrollView } from '@tarojs/components'
-import Taro, { useDidShow } from '@tarojs/taro'
-import { ChartBar, Trophy, ClipboardList, Calendar, Phone } from 'lucide-react-taro'
-import { Card } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { getCustomers, getSettings, getCurrentRole, getCurrentWorkerId, type Customer } from '@/utils/store'
+import Taro from '@tarojs/taro'
+import { ChartBar, CircleAlert, Phone, Clock, Trophy, CircleCheck } from 'lucide-react-taro'
+import { getCustomers, getSettings, getDaysRemaining, getTodayStr, getCurrentMonthStr } from '@/utils/store'
 
-const DashboardPage = () => {
-  const [rankType, setRankType] = useState<'month' | 'total'>('month')
-  const [, setRefreshKey] = useState(0)
-  const settings = getSettings()
-  const role = getCurrentRole()
-  const workerId = getCurrentWorkerId()
-
-  useDidShow(() => {
-    setRefreshKey(k => k + 1)
-  })
-
+export default function Dashboard() {
+  const [rankTab, setRankTab] = useState<'month' | 'total'>('month')
   const customers = getCustomers()
-  const visibleCustomers = customers.filter(c =>
-    role === 'admin' || settings.openPermissions || c.assignedTo === workerId
-  )
+  const settings = getSettings()
+  const today = getTodayStr()
+  const currentMonth = getCurrentMonthStr()
 
-  const today = new Date().toISOString().split('T')[0]
-  const currentMonth = today.substring(0, 7)
+  // 计算统计数据
+  const todayDelivered = customers.filter(c => {
+    return c.deliveryHistory.some(h => h.date.startsWith(today))
+  }).length
 
-  let todayDelivered = 0
-  let totalRemaining = 0
-  let urgentCount = 0
-  const monthlyConsumption: Record<number, number> = {}
+  const totalBalance = customers.reduce((sum, c) => sum + c.balance, 0)
+  const urgentCount = customers.filter(c => {
+    const days = getDaysRemaining(c)
+    return days <= settings.criticalDays
+  }).length
 
-  visibleCustomers.forEach(c => {
-    if (c.deliveryHistory) {
-      c.deliveryHistory.forEach(h => {
-        if (h.date.startsWith(today)) todayDelivered += h.actualBottles
-        if (h.date.startsWith(currentMonth)) {
-          monthlyConsumption[c.id] = (monthlyConsumption[c.id] || 0) + h.actualBottles
-        }
-      })
-    }
-    totalRemaining += c.balance
-    if (c.balance <= settings.urgentBalance) urgentCount++
-  })
+  // 紧急断水
+  const urgentCustomers = customers.filter(c => c.balance <= settings.urgentBalance).sort((a, b) => a.balance - b.balance)
 
-  const urgentTasks: (Customer & { daysRemaining: number; status: string })[] = []
-  const warningTasks: (Customer & { daysRemaining: number; status: string })[] = []
-  const upcomingTasks: (Customer & { daysRemaining: number; status: string })[] = []
+  // 建议今日送
+  const suggestToday = customers.filter(c => {
+    const days = getDaysRemaining(c)
+    return days <= settings.warningDays && c.balance > settings.urgentBalance
+  }).sort((a, b) => getDaysRemaining(a) - getDaysRemaining(b))
 
-  visibleCustomers.forEach(c => {
-    const personalDays = c.daysPerBottle || settings.daysPerBottle
-    const daysRemaining = c.balance * personalDays
-    if (daysRemaining <= 0) urgentTasks.push({ ...c, daysRemaining, status: 'urgent' })
-    else if (daysRemaining <= 2) warningTasks.push({ ...c, daysRemaining, status: 'warning' })
-    else if (daysRemaining <= 7) upcomingTasks.push({ ...c, daysRemaining, status: 'upcoming' })
-  })
+  // 购水排行
+  const monthRanking = customers
+    .map(c => {
+      const monthBottles = c.deliveryHistory
+        .filter(h => h.date.startsWith(currentMonth))
+        .reduce((sum, h) => sum + h.actualBottles, 0)
+      return { ...c, monthBottles }
+    })
+    .filter(c => c.monthBottles > 0)
+    .sort((a, b) => b.monthBottles - a.monthBottles)
+    .slice(0, 5)
 
-  urgentTasks.sort((a, b) => a.daysRemaining - b.daysRemaining)
-  warningTasks.sort((a, b) => a.daysRemaining - b.daysRemaining)
-  upcomingTasks.sort((a, b) => a.daysRemaining - b.daysRemaining)
+  const totalRanking = [...customers]
+    .sort((a, b) => b.totalBottles - a.totalBottles)
+    .slice(0, 5)
 
-  const allTasks = [...urgentTasks, ...warningTasks]
+  const ranking = rankTab === 'month' ? monthRanking : totalRanking
+  const rankingValue = (c: { totalBottles: number; monthBottles?: number }) => rankTab === 'month' ? (c.monthBottles || 0) : c.totalBottles
 
-  let rankData: { name: string; community: string; id: number; rankValue: number }[] = []
-  if (rankType === 'month') {
-    rankData = visibleCustomers
-      .map(c => ({ name: c.name, community: c.community, id: c.id, rankValue: monthlyConsumption[c.id] || 0 }))
-      .filter(c => c.rankValue > 0)
-      .sort((a, b) => b.rankValue - a.rankValue)
-  } else {
-    rankData = visibleCustomers
-      .map(c => ({ name: c.name, community: c.community, id: c.id, rankValue: c.totalBottles }))
-      .sort((a, b) => b.rankValue - a.rankValue)
-  }
-  const topCustomers = rankData.slice(0, 5)
+  // 今日待办
+  const todoList = customers
+    .map(c => ({ ...c, daysRemaining: getDaysRemaining(c) }))
+    .filter(c => c.daysRemaining <= settings.warningDays)
+    .sort((a, b) => a.daysRemaining - b.daysRemaining)
+    .slice(0, 8)
 
-  const openDetail = (id: number) => {
+  const goDetail = (id: number) => {
     Taro.navigateTo({ url: `/pages/customer-detail/index?id=${id}` })
-  }
-
-  const callPhone = (phone: string) => {
-    Taro.makePhoneCall({ phoneNumber: phone }).catch(() => {})
   }
 
   return (
     <View className="flex flex-col h-full bg-gray-50">
-      <ScrollView className="flex-1 px-4 pt-4">
-        {/* 运营概览 */}
-        <Card className="mb-4 p-5 bg-gradient-to-r from-blue-500 to-cyan-400 border-none text-white">
-          <View className="flex items-center gap-2 mb-3 opacity-90">
-            <ChartBar size={16} color="#fff" />
-            <Text className="block text-sm">今日运营概览</Text>
-          </View>
-          <View className="flex justify-around text-center">
-            <View>
-              <Text className="block text-2xl font-extrabold">{todayDelivered}</Text>
-              <Text className="block text-xs opacity-80 mt-1">今日已送(桶)</Text>
-            </View>
-            <View>
-              <Text className="block text-2xl font-extrabold">{totalRemaining}</Text>
-              <Text className="block text-xs opacity-80 mt-1">客户总余量</Text>
-            </View>
-            <View>
-              <Text className="block text-2xl font-extrabold">{urgentCount}</Text>
-              <Text className="block text-xs opacity-80 mt-1">急需关注</Text>
-            </View>
-          </View>
-        </Card>
+      <View className="bg-white px-4 py-3">
+        <Text className="block text-lg font-bold text-center">工作台</Text>
+      </View>
 
-        {/* 摘要卡片 */}
-        <View className="flex gap-2 mb-5">
-          <Card className="flex-1 p-3 text-center border-l-4 border-l-red-500">
-            <Text className="block text-xl font-extrabold text-red-500">{urgentTasks.length}</Text>
-            <Text className="block text-xs text-gray-500">紧急断水</Text>
-          </Card>
-          <Card className="flex-1 p-3 text-center border-l-4 border-l-amber-500">
-            <Text className="block text-xl font-extrabold text-amber-500">{warningTasks.length}</Text>
-            <Text className="block text-xs text-gray-500">建议今日送</Text>
-          </Card>
-          <Card className="flex-1 p-3 text-center border-l-4 border-l-blue-500">
-            <Text className="block text-xl font-extrabold text-blue-500">{upcomingTasks.length}</Text>
-            <Text className="block text-xs text-gray-500">近期到期</Text>
-          </Card>
+      <ScrollView className="flex-1 px-4 py-4">
+        {/* 今日运营概览 */}
+        <View className="bg-white rounded-xl p-4 shadow-sm mb-4">
+          <View className="flex items-center gap-2 mb-3">
+            <ChartBar size={16} color="#1890FF" />
+            <Text className="text-sm font-bold">今日运营概览</Text>
+          </View>
+          <View className="flex gap-3">
+            <View className="flex-1 bg-blue-50 rounded-lg p-3 text-center">
+              <Text className="block text-2xl font-extrabold text-blue-500">{todayDelivered}</Text>
+              <Text className="text-xs text-gray-500">今日已送</Text>
+            </View>
+            <View className="flex-1 bg-green-50 rounded-lg p-3 text-center">
+              <Text className="block text-2xl font-extrabold text-blue-500">{totalBalance}</Text>
+              <Text className="text-xs text-gray-500">总余量</Text>
+            </View>
+            <View className="flex-1 bg-red-50 rounded-lg p-3 text-center">
+              <Text className="block text-2xl font-extrabold text-red-500">{urgentCount}</Text>
+              <Text className="text-xs text-gray-500">急需关注</Text>
+            </View>
+          </View>
         </View>
 
-        {/* 排行榜 */}
-        <View className="flex items-center justify-between mb-3">
-          <View className="flex items-center gap-2">
-            <Trophy size={16} color="#1890FF" />
-            <Text className="block text-sm font-bold">购水排行榜</Text>
-          </View>
-          <View className="flex bg-gray-100 rounded-md p-1">
-            <Badge
-              variant={rankType === 'month' ? 'default' : 'secondary'}
-              className="cursor-pointer text-xs"
-              onClick={() => setRankType('month')}
-            >
-              本月
-            </Badge>
-            <Badge
-              variant={rankType === 'total' ? 'default' : 'secondary'}
-              className="cursor-pointer text-xs ml-1"
-              onClick={() => setRankType('total')}
-            >
-              累计
-            </Badge>
-          </View>
-        </View>
-        <Card className="mb-5 p-3">
-          {topCustomers.length === 0 ? (
-            <View className="text-center py-4">
-              <Text className="block text-gray-400 text-sm">暂无数据</Text>
+        {/* 紧急断水 */}
+        {urgentCustomers.length > 0 && (
+          <View className="bg-white rounded-xl p-4 shadow-sm mb-4 border-l-4 border-red-500">
+            <View className="flex items-center gap-2 mb-2">
+              <CircleAlert size={16} color="#F5222D" />
+              <Text className="text-sm font-bold text-red-500">紧急断水</Text>
             </View>
+            {urgentCustomers.slice(0, 3).map(c => (
+              <View key={c.id} className="flex justify-between items-center py-2 border-b border-gray-50 last:border-0" onClick={() => goDetail(c.id)}>
+                <Text className="text-sm">{c.name}</Text>
+                <Text className="text-sm font-bold text-red-500">仅剩{c.balance}桶</Text>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* 建议今日送 */}
+        {suggestToday.length > 0 && (
+          <View className="bg-white rounded-xl p-4 shadow-sm mb-4 border-l-4 border-amber-500">
+            <View className="flex items-center gap-2 mb-2">
+              <Clock size={16} color="#FAAD14" />
+              <Text className="text-sm font-bold text-amber-700">建议今日送</Text>
+            </View>
+            {suggestToday.slice(0, 3).map(c => (
+              <View key={c.id} className="flex justify-between items-center py-2 border-b border-gray-50 last:border-0" onClick={() => goDetail(c.id)}>
+                <Text className="text-sm">{c.name}</Text>
+                <Text className="text-sm text-amber-500">{getDaysRemaining(c)}天</Text>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* 购水排行榜 */}
+        <View className="bg-white rounded-xl p-4 shadow-sm mb-4">
+          <View className="flex items-center justify-between mb-3">
+            <View className="flex items-center gap-2">
+              <Trophy size={16} color="#FAAD14" />
+              <Text className="text-sm font-bold">购水排行</Text>
+            </View>
+            <View className="flex gap-2">
+              <View className={`px-2 py-1 rounded text-xs ${rankTab === 'month' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-500'}`} onClick={() => setRankTab('month')}>
+                <Text className={`text-xs ${rankTab === 'month' ? 'text-white' : 'text-gray-500'}`}>本月</Text>
+              </View>
+              <View className={`px-2 py-1 rounded text-xs ${rankTab === 'total' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-500'}`} onClick={() => setRankTab('total')}>
+                <Text className={`text-xs ${rankTab === 'total' ? 'text-white' : 'text-gray-500'}`}>累计</Text>
+              </View>
+            </View>
+          </View>
+          {ranking.length === 0 ? (
+            <Text className="text-xs text-gray-400 text-center py-3">暂无数据</Text>
           ) : (
-            topCustomers.map((c, idx) => (
-              <View
-                key={c.id}
-                className="flex items-center py-3 border-b border-gray-50 last:border-b-0"
-                onClick={() => openDetail(c.id)}
-              >
-                <View className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold mr-3 ${idx === 0 ? 'bg-yellow-400 text-white' : idx === 1 ? 'bg-gray-400 text-white' : idx === 2 ? 'bg-amber-600 text-white' : 'bg-gray-100 text-gray-600'}`}>
-                  {idx + 1}
-                </View>
-                <Text className="block flex-1 text-sm font-medium">{c.name} <Text className="text-xs text-gray-400 font-normal">{c.community}</Text></Text>
-                <Text className="block text-sm font-bold text-blue-500">
-                  {c.rankValue} <Text className="text-xs font-normal">{rankType === 'month' ? '桶(本月)' : '桶(累计)'}</Text>
-                </Text>
+            ranking.map((c, i) => (
+              <View key={c.id} className="flex items-center gap-3 py-2 border-b border-gray-50 last:border-0" onClick={() => goDetail(c.id)}>
+                <Text className={`w-6 text-sm font-bold ${i === 0 ? 'text-amber-500' : i === 1 ? 'text-gray-400' : i === 2 ? 'text-orange-400' : 'text-gray-300'}`}>{i + 1}</Text>
+                <Text className="flex-1 text-sm">{c.name}</Text>
+                <Text className="text-sm font-bold text-blue-500">{rankingValue(c)}桶</Text>
               </View>
             ))
           )}
-        </Card>
+        </View>
 
         {/* 今日待办 */}
-        <View className="flex items-center gap-2 mb-3">
-          <ClipboardList size={16} color="#1890FF" />
-          <Text className="block text-sm font-bold">今日待办 ({allTasks.length})</Text>
-        </View>
-        {allTasks.length === 0 ? (
-          <Card className="mb-5 p-6 text-center">
-            <Text className="block text-3xl mb-2">&#x2705;</Text>
-            <Text className="block text-sm text-gray-500">太棒了！今天暂无紧急配送任务</Text>
-          </Card>
-        ) : (
-          <View className="mb-5">
-            {allTasks.map(c => {
-              const isUrgent = c.status === 'urgent'
-              return (
-                <Card
-                  key={c.id}
-                  className={`mb-2 p-3 flex items-center justify-between ${isUrgent ? 'border-l-4 border-l-red-500 bg-red-50' : 'border-l-4 border-l-amber-500 bg-amber-50'}`}
-                  onClick={() => openDetail(c.id)}
-                >
-                  <View className="flex-1">
-                    <View className="flex items-center gap-2">
-                      <Text className="block text-sm font-bold">{c.name}</Text>
-                      <Badge variant={isUrgent ? 'destructive' : 'secondary'} className="text-xs py-0 h-4 leading-4">
-                        {isUrgent ? '紧急' : '建议'}
-                      </Badge>
-                    </View>
-                    <Text className="block text-xs text-gray-500 mt-1">
-                      {c.community} · 剩 {c.balance} 桶 (约 {Math.round(c.daysRemaining)} 天)
-                      {c.deliveryPref ? ` · ${c.deliveryPref}` : ''}
-                    </Text>
-                  </View>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="w-8 h-8 rounded-full shrink-0 ml-2"
-                    onClick={e => { e.stopPropagation(); callPhone(c.phone) }}
-                  >
-                    <Phone size={14} color="#1890FF" />
-                  </Button>
-                </Card>
-              )
-            })}
+        <View className="bg-white rounded-xl p-4 shadow-sm">
+          <View className="flex items-center gap-2 mb-3">
+            <CircleCheck size={16} color="#52C41A" />
+            <Text className="text-sm font-bold">今日待办</Text>
           </View>
-        )}
-
-        {/* 近期到期 */}
-        {upcomingTasks.length > 0 && (
-          <>
-            <View className="flex items-center gap-2 mb-3">
-              <Calendar size={16} color="#1890FF" />
-              <Text className="block text-sm font-bold text-blue-500">近期到期提醒 (3-7天)</Text>
-            </View>
-            <View className="mb-6">
-              {upcomingTasks.slice(0, 3).map(c => (
-                <Card
-                  key={c.id}
-                  className="mb-2 p-3 flex items-center justify-between border-l-4 border-l-blue-500 bg-blue-50"
-                  onClick={() => openDetail(c.id)}
-                >
-                  <View className="flex-1">
-                    <Text className="block text-sm font-bold">{c.name}</Text>
-                    <Text className="block text-xs text-gray-500 mt-1">
-                      预计 {Math.round(c.daysRemaining)} 天后喝完 · 剩 {c.balance} 桶
-                    </Text>
-                  </View>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="w-8 h-8 rounded-full shrink-0 ml-2"
-                    onClick={e => { e.stopPropagation(); callPhone(c.phone) }}
-                  >
-                    <Phone size={14} color="#1890FF" />
-                  </Button>
-                </Card>
-              ))}
-            </View>
-          </>
-        )}
-        <View className="h-6" />
+          {todoList.length === 0 ? (
+            <Text className="text-xs text-gray-400 text-center py-3">暂无待办</Text>
+          ) : (
+            todoList.map(c => (
+              <View key={c.id} className="flex items-center gap-3 py-2 border-b border-gray-50 last:border-0" onClick={() => goDetail(c.id)}>
+                <Text className="flex-1 text-sm">{c.name}</Text>
+                <Text className="text-xs text-gray-400">{c.daysRemaining}天</Text>
+                <View className="w-6 h-6 flex items-center justify-center bg-green-50 rounded" onClick={(e) => { e.stopPropagation(); Taro.makePhoneCall({ phoneNumber: c.phone }) }}>
+                  <Phone size={12} color="#52C41A" />
+                </View>
+              </View>
+            ))
+          )}
+        </View>
+        <View className="h-8" />
       </ScrollView>
     </View>
   )
 }
-
-export default DashboardPage
