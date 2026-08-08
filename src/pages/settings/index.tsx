@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input'
 import Taro from '@tarojs/taro'
 import { ArrowLeft, Save, RotateCcw } from 'lucide-react-taro'
 import { getSettings, saveSettings, type AppSettings } from '@/utils/store'
+import { getStatusBarHeight } from '@/lib/platform'
 
 export default function Settings() {
   const [settings, setSettings] = useState<AppSettings>(getSettings())
@@ -40,7 +41,7 @@ export default function Settings() {
 
   return (
     <View className="flex flex-col h-full bg-gray-50">
-      <View className="bg-white px-4 py-3 flex items-center border-b border-gray-100">
+      <View className="bg-white px-4 pb-3 flex items-center border-b border-gray-100" style={{ paddingTop: getStatusBarHeight() + 12 }}>
         <View className="w-8 h-8 flex items-center justify-center" onClick={() => Taro.navigateBack()}>
           <ArrowLeft size={20} color="#333" />
         </View>

@@ -3,6 +3,7 @@ import { View, Text, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { ChartBar, CircleAlert, Phone, Clock, Trophy, CircleCheck } from 'lucide-react-taro'
 import { getCustomers, getSettings, getDaysRemaining, getTodayStr, getCurrentMonthStr } from '@/utils/store'
+import { getStatusBarHeight } from '@/lib/platform'
 
 export default function Dashboard() {
   const [rankTab, setRankTab] = useState<'month' | 'total'>('month')
@@ -63,7 +64,7 @@ export default function Dashboard() {
 
   return (
     <View className="flex flex-col h-full bg-gray-50">
-      <View className="bg-white px-4 py-3">
+      <View className="bg-white px-4 pb-3" style={{ paddingTop: getStatusBarHeight() + 12 }}>
         <Text className="block text-lg font-bold text-center">工作台</Text>
       </View>
 

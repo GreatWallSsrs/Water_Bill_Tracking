@@ -3,6 +3,7 @@ import { View, Text, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { Users, Settings, Bot, FileText, Trash2, ChevronRight, LogOut, RefreshCw } from 'lucide-react-taro'
 import { getCurrentRole, setCurrentRole, clearAllData, getCustomers } from '@/utils/store'
+import { getStatusBarHeight } from '@/lib/platform'
 
 export default function Profile() {
   const [role, setRole] = useState(getCurrentRole())
@@ -64,7 +65,7 @@ export default function Profile() {
 
   return (
     <View className="flex flex-col h-full bg-gray-50">
-      <View className="bg-white px-4 py-3">
+      <View className="bg-white px-4 pb-3" style={{ paddingTop: getStatusBarHeight() + 12 }}>
         <Text className="block text-lg font-bold text-center">我的</Text>
       </View>
 

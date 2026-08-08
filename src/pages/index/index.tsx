@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { Search, Plus, MapPin, ChevronLeft, ChevronRight } from 'lucide-react-taro'
 import { getCustomers, getSettings, getCurrentRole, getDaysRemaining, type Customer } from '@/utils/store'
+import { getStatusBarHeight } from '@/lib/platform'
 
 const PAGE_SIZE = 10
 
@@ -74,7 +75,7 @@ export default function Index() {
   return (
     <View className="flex flex-col h-full bg-gray-50">
       {/* 头部 */}
-      <View className="bg-white px-4 pt-4 pb-2">
+      <View className="bg-white px-4 pt-4 pb-2" style={{ paddingTop: getStatusBarHeight() + 16 }}>
         <Text className="block text-lg font-bold text-center mb-3">客户管理</Text>
         {/* 搜索栏 */}
         <View className="flex items-center bg-gray-100 rounded-full px-3 py-2 mb-3">

@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input'
 import Taro, { useRouter } from '@tarojs/taro'
 import { ArrowLeft, Sparkles, Minus, Plus, CircleAlert } from 'lucide-react-taro'
 import { getCustomers, saveCustomers, getSettings, formatDate, type Customer } from '@/utils/store'
+import { getStatusBarHeight } from '@/lib/platform'
 
 const PACKAGES = ['散订', '套餐1', '套餐2', '套餐3', '套餐4', '套餐5']
 
@@ -140,7 +141,7 @@ export default function OrderEntry() {
   return (
     <View className="flex flex-col h-full bg-gray-50">
       {/* 头部 */}
-      <View className="bg-white px-4 py-3 flex items-center border-b border-gray-100">
+      <View className="bg-white px-4 pb-3 flex items-center border-b border-gray-100" style={{ paddingTop: getStatusBarHeight() + 12 }}>
         <View className="w-8 h-8 flex items-center justify-center" onClick={() => Taro.navigateBack()}>
           <ArrowLeft size={20} color="#333" />
         </View>

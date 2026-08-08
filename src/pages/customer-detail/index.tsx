@@ -3,6 +3,7 @@ import { View, Text, ScrollView } from '@tarojs/components'
 import Taro, { useRouter } from '@tarojs/taro'
 import { ArrowLeft, Minus, Plus, History, Undo2, Clock, Pen } from 'lucide-react-taro'
 import { getCustomerById, getSettings, saveCustomers, getCustomers, formatDate, type Customer } from '@/utils/store'
+import { getStatusBarHeight } from '@/lib/platform'
 
 export default function CustomerDetail() {
   const router = useRouter()
@@ -121,7 +122,7 @@ export default function CustomerDetail() {
   return (
     <View className="flex flex-col h-full bg-gray-50">
       {/* 头部 */}
-      <View className="bg-white px-4 py-3 flex items-center border-b border-gray-100">
+      <View className="bg-white px-4 pb-3 flex items-center border-b border-gray-100" style={{ paddingTop: getStatusBarHeight() + 12 }}>
         <View className="w-8 h-8 flex items-center justify-center" onClick={() => Taro.navigateBack()}>
           <ArrowLeft size={20} color="#333" />
         </View>

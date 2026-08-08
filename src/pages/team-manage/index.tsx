@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { getWorkers, saveWorkers, getCustomers, saveCustomers, type Worker, type Customer } from '@/utils/store'
+import { getStatusBarHeight } from '@/lib/platform'
 
 export default function TeamManage() {
   const [workers, setWorkers] = useState<Worker[]>(getWorkers())
@@ -73,7 +74,7 @@ export default function TeamManage() {
 
   return (
     <View className="flex flex-col h-full bg-gray-50">
-      <View className="bg-white px-4 py-3 flex items-center border-b border-gray-100">
+      <View className="bg-white px-4 pb-3 flex items-center border-b border-gray-100" style={{ paddingTop: getStatusBarHeight() + 12 }}>
         <View className="w-8 h-8 flex items-center justify-center" onClick={() => Taro.navigateBack()}>
           <ArrowLeft size={20} color="#333" />
         </View>
