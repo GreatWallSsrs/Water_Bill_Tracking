@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>桶装水记账助手 - 团队管理优化版</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+<style>
+:root{--primary:#1890FF;--success:#52C41A;--warning:#FAAD14;--danger:#F5222D;--purple:#722ED1;--cyan:#13C2C2;--bg:#F5F7FA;--text:#333;--sub:#888;--border:#EEE}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column;max-width:480px;margin:0 auto;background:#fff;position:relative;box-shadow:0 0 20px rgba(0,0,0,.1)}
+.page-container{flex:1;overflow-y:auto;position:relative;padding-bottom:70px}
+.page{display:none;height:100%;flex-direction:column}
+.page.active{display:flex;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.header{padding:15px;background:#fff;position:sticky;top:0;z-index:10;border-bottom:1px solid var(--border);flex-shrink:0}
+.header h2{font-size:18px;font-weight:600;text-align:center}
+.detail-header{display:flex;align-items:center;position:relative}
+.detail-header h2{margin:0;flex:1}
+.back-btn{width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.search-bar{display:flex;align-items:center;background:#f0f2f5;padding:8px 12px;border-radius:20px;margin:10px 0}
+.search-bar i{color:var(--sub);margin-right:8px}
+.search-bar input{border:none;background:transparent;width:100%;outline:none;font-size:14px}
+.filter-tabs{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--sub);max-height:132px;overflow-y:auto;padding-bottom:5px}
+.filter-tabs::-webkit-scrollbar{width:4px}
+.filter-tabs::-webkit-scrollbar-thumb{background:#ccc;border-radius:4px}
+.filter-tabs .tab{cursor:pointer;padding:4px 10px;border-radius:12px;background:#f5f5f5;flex-shrink:0;white-space:nowrap;transition:.2s}
+.filter-tabs .tab.active{color:#fff;background:var(--primary);font-weight:bold}
+.customer-list-wrapper { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; }
+.customer-list { flex: 1; }
+.pagination-controls { display: flex; justify-content: center; align-items: center; gap: 15px; padding: 15px 0; background: #fff; border-top: 1px solid #f0f0f0; margin-top: 10px; }
+.page-btn { padding: 6px 12px; background: #fff; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; color: #666; cursor: pointer; }
+.page-btn:disabled { color: #ccc; background: #f9f9f9; cursor: not-allowed; }
+.page-info { font-size: 13px; color: #666; }
+.customer-card{background:#fff;border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.04);border:1px solid #f0f0f0;display:flex;align-items:center;cursor:pointer;transition:.1s}
+.customer-card:active{transform:scale(.98);background:#fafafa}
+.avatar{width:40px;height:40px;border-radius:50%;background:#e6f7ff;color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:bold;margin-right:10px;flex-shrink:0}
+.card-info{flex:1;min-width:0;margin-right:10px}
+.customer-name{font-size:15px;font-weight:bold;margin-bottom:4px;display:flex;align-items:center;gap:5px}
+.tag-group{font-size:10px;padding:1px 4px;border-radius:2px;background:#f0f0f0;color:#666;font-weight:normal}
+.tag-group.in-group{background:#e6f7ff;color:var(--primary)}
+.tag-group.custom{background:#e6fffb;color:var(--cyan);border:1px solid #87e8de}
+.customer-address{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.customer-meta{font-size:11px;color:#999;margin-top:2px}
+.card-data-area{display:flex;align-items:center;justify-content:flex-end;flex-shrink:0;gap:8px;min-width:110px}
+.days-badge{font-size:11px;padding:2px 6px;border-radius:4px;font-weight:bold;white-space:nowrap;flex-shrink:0}
+.days-critical{background:#fff1f0;color:#cf1322;border:1px solid #ffa39e}
+.days-warning{background:#fff7e6;color:#d46b08;border:1px solid #ffd591}
+.days-safe{background:#f6ffed;color:#389e0d;border:1px solid #b7eb8f}
+.balance-display{text-align:right;display:flex;align-items:baseline;gap:2px}
+.balance-num{font-size:28px;font-weight:800;line-height:1;letter-spacing:-1px}
+.balance-unit{font-size:12px;color:var(--sub)}
+.customer-card.urgent .balance-num{color:var(--danger)}
+.customer-card.sufficient .balance-num{color:var(--success)}
+.customer-card.normal .balance-num{color:var(--warning)}
+.detail-content{padding:15px;flex:1;overflow-y:auto;padding-bottom:30px}
+.compact-header-card{background:#fff;border-radius:12px;padding:15px;box-shadow:0 2px 10px rgba(0,0,0,.05);display:flex;gap:10px;margin-bottom:15px}
+.compact-stat-side{flex: 0 0 80px; width: 80px; height: 80px; display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f0faff;border-radius:8px;border:1px solid #bae7ff;padding:0}
+.compact-stat-num{font-size:24px;font-weight:800;color:var(--primary);line-height:1}
+.compact-stat-label{font-size:10px;color:var(--sub);margin-top:4px}
+.compact-stat-unit{font-size:10px;color:var(--primary)}
+.compact-stat-side.total{background:#f6ffed;border-color:#b7eb8f}
+.compact-stat-side.total .compact-stat-num,.compact-stat-side.total .compact-stat-unit{color:var(--success)}
+.compact-info-side{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0}
+.compact-info-row{display:flex;font-size:13px;line-height:1.4}
+.compact-info-label{width:45px;color:var(--sub);flex-shrink:0}
+.compact-info-value{color:var(--text);font-weight:500;word-break:break-all}
+.delivery-section-card{background:#fff;border-radius:12px;padding:15px;box-shadow:0 2px 10px rgba(0,0,0,.05);margin-bottom:15px;border:1px solid #e6f7ff}
+.delivery-widget{display:flex;align-items:center;gap:10px;background:#f8f9fa;padding:10px 12px;border-radius:8px;margin-bottom:12px}
+.widget-label{font-size:14px;font-weight:bold;white-space:nowrap}
+.stepper{display:flex;align-items:center;border:1px solid #ddd;border-radius:6px;overflow:hidden;background:#fff}
+.step-btn{width:32px;height:32px;border:none;background:#f0f0f0;font-size:16px;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.step-btn:active{background:#e0e0e0}
+.step-btn.minus{color:var(--danger)}
+.step-btn.plus{color:var(--success)}
+.stepper input{width:36px;height:32px;border:none;border-left:1px solid #eee;border-right:1px solid #eee;text-align:center;font-size:15px;font-weight:bold;outline:none}
+.unit-select{height:32px;border:none;background:#e6f7ff;color:var(--primary);font-size:12px;font-weight:bold;padding:0 4px;outline:none;cursor:pointer;border-left:1px solid #bae7ff}
+.unit-select:disabled{background:#f5f5f5;color:#ccc;cursor:not-allowed}
+.remark-area{margin-bottom:12px}
+.remark-area input{width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:6px;font-size:14px}
+.btn-confirm-delivery{width:100%;padding:12px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer}
+.btn-confirm-delivery.guide-entry{background:#fff;color:var(--primary);border:1px dashed var(--primary)}
+.history-section{background:#fff;border-radius:12px;padding:15px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.history-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+.history-title{font-size:15px;font-weight:bold;display:flex;align-items:center;gap:6px}
+.history-title i{color:var(--primary)}
+.btn-undo { 
+    padding: 4px 10px; background: #fff1f0; color: var(--danger); border: 1px solid #ffa39e; 
+    border-radius: 4px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 4px;
+}
+.btn-undo:active { background: #ffccc7; }
+.history-list{list-style:none;position:relative;padding-left:20px}
+.history-list::before { content: ''; position: absolute; left: 6px; top: 5px; bottom: 0; width: 2px; background: #f0f0f0; }
+.history-item{position:relative;padding-bottom:20px}
+.history-item:last-child { padding-bottom: 0; }
+.history-item::before{content:'';position:absolute;left:-20px;top:4px;width:10px;height:10px;background:#fff;border:2px solid #ddd;border-radius:50%;z-index:1}
+.history-item:first-child::before{border-color:var(--primary);background:var(--primary);box-shadow:0 0 0 3px rgba(24,144,255,.2)}
+.history-card { background: #fafafa; border-radius: 8px; padding: 10px; border: 1px solid #f0f0f0; }
+.history-item:first-child .history-card { background: #f0faff; border-color: #bae7ff; }
+.history-header { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 12px; color: var(--sub); }
+.history-date i { margin-right: 4px; }
+.history-amount { font-weight: bold; color: var(--success); font-size: 14px; }
+.history-remark { font-size: 12px; color: #666; background: #fff; padding: 6px 8px; border-radius: 4px; border: 1px dashed #ddd; margin-top: 6px; display: inline-block; }
+.empty-history{text-align:center;padding:20px;color:#ccc;font-size:13px}
+.form-container{padding:20px;flex:1;overflow-y:auto; max-width: 500px; margin: 0 auto; width: 100%; }
+.form-group{margin-bottom:18px}
+.form-group label{display:block;font-size:14px;color:#666;margin-bottom:6px;font-weight:500}
+.req{color:var(--danger)}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:6px;font-size:15px;background:#fff;outline:none}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--primary)}
+.form-row{display:flex;gap:15px}
+.half{flex:1}
+.radio-group{display:flex;gap:20px;padding:10px 0}
+.number-input.small{display:flex;align-items:center;border:1px solid #ddd;border-radius:6px;overflow:hidden;height:40px}
+.number-input.small button{width:36px;height:100%;border:none;background:#f5f5f5;font-size:16px;cursor:pointer}
+.number-input.small input{border:none;text-align:center;width:100%;height:100%;font-size:16px;font-weight:bold}
+.gift-input{border-color:#ffd591}
+.gift-input button{background:#fff7e6;color:#fa8c16}
+.gift-input input{color:#fa8c16}
+.btn-group{display:flex;gap:15px;margin-top:30px}
+.btn{flex:1;padding:12px;border-radius:8px;font-size:16px;font-weight:bold;border:none;cursor:pointer}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-reset{background:#f0f0f0;color:#666}
+.ai-trigger-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;background:#f0faff;border:1px dashed var(--primary);border-radius:8px;color:var(--primary);font-size:14px;font-weight:bold;cursor:pointer;margin-bottom:20px}
+.ai-section{background:#fff;border:1px solid #e6f7ff;border-radius:12px;padding:15px;margin-bottom:20px;box-shadow:0 2px 8px rgba(24,144,255,.1)}
+.ai-section.hidden{display:none}
+.ai-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:14px;font-weight:bold;color:var(--primary)}
+.ai-close-btn{background:none;border:none;color:#999;cursor:pointer;padding:4px}
+.ai-upload-area{position:relative;border:2px dashed #d9d9d9;background:#fafafa;border-radius:8px;height:160px;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden}
+.ai-upload-area.has-image{border-style:solid;border-color:#ddd;background:#000}
+.ai-placeholder{text-align:center;pointer-events:none}
+.ai-icon{font-size:28px;color:#bbb;margin-bottom:8px}
+.ai-text{font-size:14px;color:#666;margin-bottom:4px}
+.ai-sub{font-size:12px;color:#999}
+.ai-inline-img{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+.ai-inline-img.hidden{display:none}
+.ai-status-overlay{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.7);color:#fff;padding:8px;font-size:13px;text-align:center}
+.ai-status-overlay.hidden{display:none}
+.ai-status-overlay.success{background:rgba(82,196,26,.9)}
+.ai-reselect-btn{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.6);color:#fff;border:none;padding:6px 10px;border-radius:4px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:4px;z-index:10}
+.ai-reselect-btn.hidden{display:none}
+
+/* === 工作台样式 === */
+.dashboard-content { padding: 15px; flex: 1; overflow-y: auto; background: var(--bg); }
+.dash-summary-cards { display: flex; gap: 10px; margin-bottom: 20px; }
+.dash-card { flex: 1; background: #fff; padding: 15px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.04); text-align: center; position: relative; overflow: hidden; }
+.dash-card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 4px; }
+.dash-card.primary::before { background: var(--primary); }
+.dash-card.warning::before { background: var(--warning); }
+.dash-card.danger::before { background: var(--danger); }
+.dash-card.success::before { background: var(--success); }
+.dash-value { font-size: 24px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+.dash-label { font-size: 12px; color: var(--sub); }
+.dash-section-title { font-size: 16px; font-weight: bold; margin: 20px 0 10px; display: flex; align-items: center; justify-content: space-between; color: var(--text); }
+.dash-section-title .title-left { display: flex; align-items: center; gap: 8px; }
+.dash-section-title i { color: var(--primary); }
+.rank-switch { display: flex; background: #f0f0f0; border-radius: 6px; padding: 2px; }
+.rank-btn { padding: 4px 10px; font-size: 12px; border-radius: 4px; cursor: pointer; color: #666; transition: all 0.2s; }
+.rank-btn.active { background: #fff; color: var(--primary); font-weight: bold; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.task-list { list-style: none; }
+.task-item { background: #fff; padding: 12px; border-radius: 10px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,.03); display: flex; align-items: center; justify-content: space-between; border-left: 4px solid transparent; }
+.task-item.urgent { border-left-color: var(--danger); background: #fff1f0; }
+.task-item.warning { border-left-color: var(--warning); background: #fffbe6; }
+.task-info { flex: 1; }
+.task-name { font-size: 15px; font-weight: bold; color: var(--text); margin-bottom: 2px; display: flex; align-items: center; gap: 5px; }
+.task-meta { font-size: 12px; color: var(--sub); }
+.task-action { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.task-status { font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+.status-urgent { background: #ffccc7; color: #cf1322; }
+.status-warning { background: #ffe58f; color: #d48806; }
+.btn-call { width: 32px; height: 32px; border-radius: 50%; background: #e6f7ff; color: var(--primary); display: flex; align-items: center; justify-content: center; border: none; cursor: pointer; font-size: 14px; }
+.btn-call:active { background: #bae7ff; }
+.performance-card { background: linear-gradient(135deg, #1890FF 0%, #36cfc9 100%); border-radius: 12px; padding: 20px; color: #fff; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(24, 144, 255, 0.3); }
+.perf-title { font-size: 14px; opacity: 0.9; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.perf-data { display: flex; justify-content: space-around; text-align: center; }
+.perf-item h3 { font-size: 24px; font-weight: 800; margin-bottom: 4px; }
+.perf-item p { font-size: 12px; opacity: 0.9; }
+.rank-list { list-style: none; background: #fff; border-radius: 12px; padding: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.04); }
+.rank-item { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
+.rank-item:last-child { border-bottom: none; }
+.rank-num { width: 24px; height: 24px; border-radius: 50%; background: #f0f0f0; color: #666; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; margin-right: 10px; }
+.rank-item:nth-child(1) .rank-num { background: #ffd700; color: #fff; }
+.rank-item:nth-child(2) .rank-num { background: #c0c0c0; color: #fff; }
+.rank-item:nth-child(3) .rank-num { background: #cd7f32; color: #fff; }
+.rank-name { flex: 1; font-size: 14px; font-weight: 500; }
+.rank-val { font-size: 14px; color: var(--primary); font-weight: bold; }
+.list-section{padding:0; flex:1; overflow-y:auto}
+.list-section h3{font-size:16px;margin-bottom:10px; border-left:4px solid var(--danger); padding-left:8px; display:none}
+.activity-list{list-style:none}
+.activity-item{padding:12px;background:#fff;border-radius:8px;margin-bottom:8px;font-size:14px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 1px 3px rgba(0,0,0,.05);cursor:pointer}
+.activity-item .name{font-weight:bold}
+.activity-item .status{color:var(--danger);font-weight:bold}
+.profile-content{padding:15px;flex:1;overflow-y:auto;background:var(--bg)}
+.profile-header-card{background:linear-gradient(135deg,#1890FF,#69c0ff);border-radius:12px;padding:20px;display:flex;align-items:center;gap:15px;margin-bottom:20px;color:#fff;box-shadow:0 4px 12px rgba(24,144,255,.3);cursor:pointer}
+.profile-header-card.logged-out{background:linear-gradient(135deg,#bfbfbf,#d9d9d9);box-shadow:0 4px 12px rgba(0,0,0,.1)}
+.profile-avatar{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:28px;border:2px solid rgba(255,255,255,.5)}
+.profile-avatar.logged-out{background:rgba(255,255,255,.5);color:#999}
+.profile-info{flex:1}
+.profile-name{font-size:20px;font-weight:bold;margin-bottom:4px}
+.profile-role{font-size:13px;opacity:.9}
+.profile-menu-group{margin-bottom:20px}
+.menu-title{font-size:13px;color:var(--sub);margin-bottom:8px;padding-left:5px}
+.menu-item{background:#fff;padding:15px;display:flex;align-items:center;gap:12px;border-radius:8px;margin-bottom:8px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.menu-item:active{background:#f9f9f9}
+.menu-icon{width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.menu-icon.blue{background:#e6f7ff;color:#1890FF}
+.menu-icon.green{background:#f6ffed;color:#52C41A}
+.menu-icon.red{background:#fff1f0;color:#F5222D}
+.menu-icon.orange{background:#fff7e6;color:#FAAD14}
+.menu-icon.gray{background:#f5f5f5;color:#999}
+.menu-icon.purple{background:#f9f0ff;color:var(--purple)}
+.menu-icon.cyan{background:#e6fffb;color:var(--cyan)}
+.menu-text{flex:1;font-size:15px}
+.menu-arrow{color:#ccc;font-size:12px}
+.profile-footer{margin-top:30px;text-align:center}
+.btn-logout{width:100%;padding:12px;background:#fff;color:var(--danger);border:1px solid #ffccc7;border-radius:8px;font-size:15px;font-weight:bold;cursor:pointer}
+.btn-login{color:var(--primary);border-color:#91d5ff;background:#e6f7ff}
+
+/* === AI 配置页 === */
+.ai-config-content { flex: 1; display: flex; flex-direction: row; background: var(--bg); overflow: hidden; }
+.ai-sidebar { width: 100px; background: #fff; border-right: 1px solid var(--border); overflow-y: auto; padding: 10px 0; flex-shrink: 0; }
+.ai-sidebar-item { display: flex; flex-direction: column; align-items: center; padding: 12px 5px; cursor: pointer; border-left: 3px solid transparent; transition: all 0.2s; }
+.ai-sidebar-item.active { background: #f0faff; border-left-color: var(--primary); }
+.ai-sidebar-icon { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #fff; font-weight: bold; margin-bottom: 6px; }
+.ai-sidebar-name { font-size: 11px; color: var(--text); text-align: center; line-height: 1.2; }
+.ai-sidebar-status { font-size: 9px; margin-top: 4px; padding: 1px 4px; border-radius: 2px; background: #f0f0f0; color: #999; }
+.ai-sidebar-status.on { background: #f6ffed; color: #52C41A; }
+.ai-main { flex: 1; overflow-y: auto; padding: 15px; background: var(--bg); }
+.config-card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,.04); }
+.config-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #f0f0f0; }
+.config-title { font-size: 18px; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+.config-switch { width: 50px; height: 28px; background: #ccc; border-radius: 14px; position: relative; cursor: pointer; transition: .3s; }
+.config-switch.on { background: var(--primary); }
+.config-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: #fff; border-radius: 50%; transition: .3s; box-shadow: 0 2px 4px rgba(0,0,0,.2); }
+.config-switch.on::after { transform: translateX(22px); }
+.config-form-group { margin-bottom: 20px; }
+.config-label { display: block; font-size: 14px; font-weight: bold; margin-bottom: 8px; }
+.password-wrapper { position: relative; display: flex; align-items: center; }
+.password-wrapper input { flex: 1; padding-right: 40px; }
+.toggle-password { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: #999; cursor: pointer; font-size: 16px; padding: 5px; }
+.toggle-password:hover { color: var(--primary); }
+.config-input-wrapper { display: flex; gap: 8px; }
+.config-input { flex: 1; padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; outline: none; }
+.config-btn { padding: 0 15px; background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.config-btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+.config-hint { font-size: 12px; color: #999; margin-top: 6px; }
+.config-link { color: var(--primary); text-decoration: none; font-size: 12px; }
+.model-section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.model-count { font-size: 12px; color: #999; background: #f0f0f0; padding: 2px 6px; border-radius: 4px; }
+.btn-fetch-models { display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: #fff; border: 1px solid var(--primary); color: var(--primary); border-radius: 6px; font-size: 13px; cursor: pointer; }
+.btn-fetch-models:active { background: #f0faff; }
+.model-list { border: 1px solid #f0f0f0; border-radius: 8px; overflow: hidden; margin-bottom: 10px; }
+.model-group { border-bottom: 1px solid #f0f0f0; }
+.model-group:last-child { border-bottom: none; }
+.model-group-header { padding: 12px 15px; background: #fafafa; font-size: 13px; font-weight: bold; color: #666; }
+.model-item { padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; background: #fff; }
+.model-name { font-family: monospace; }
+.model-actions { display: flex; gap: 10px; }
+.model-action-icon { color: #999; cursor: pointer; font-size: 14px; }
+.model-tag { font-size: 10px; padding: 2px 4px; border-radius: 2px; background: #fff7e6; color: #fa8c16; border: 1px solid #ffd591; }
+.btn-add-model { width: 100%; padding: 10px; background: #fff; border: 1px dashed #ddd; border-radius: 8px; color: #666; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.btn-add-model:active { background: #f9f9f9; border-color: var(--primary); color: var(--primary); }
+
+.settings-group-title{font-size:14px;font-weight:bold;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.settings-group-title i{color:var(--primary)}
+.setting-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px dashed #f0f0f0}
+.setting-row:last-child{border-bottom:none}
+.setting-info{flex:1;min-width:0;margin-right:10px}
+.setting-name{font-size:14px;font-weight:500}
+.setting-desc{font-size:11px;color:#999;margin-top:2px}
+.setting-stepper{display:flex;align-items:center;border:1px solid #ddd;border-radius:6px;overflow:hidden;background:#fff;flex-shrink:0}
+.setting-stepper button{width:30px;height:30px;border:none;background:#f0f0f0;font-size:14px;font-weight:bold;cursor:pointer}
+.setting-stepper input{width:40px;height:30px;border:none;text-align:center;font-size:14px;font-weight:bold;outline:none;border-left:1px solid #eee;border-right:1px solid #eee}
+.setting-select,.setting-time{padding:6px 8px;border:1px solid #ddd;border-radius:6px;font-size:13px;background:#fff;outline:none;max-width:140px}
+.setting-time:disabled{background:#f5f5f5;color:#ccc}
+.settings-footer{display:flex;gap:12px;margin-top:20px}
+.btn-restore{flex:1;padding:12px;border-radius:8px;font-size:15px;font-weight:bold;border:1px solid #ddd;background:#fff;color:#666;cursor:pointer}
+.btn-save-settings{flex:2;padding:12px;border-radius:8px;font-size:15px;font-weight:bold;border:none;background:var(--primary);color:#fff;cursor:pointer}
+.profile-item { background: #fff; border-radius: 12px; padding: 15px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.04); display: flex; flex-direction: column; gap: 10px; }
+.profile-item-header { display: flex; justify-content: space-between; align-items: center; }
+.profile-item-name { font-size: 16px; font-weight: bold; color: var(--text); }
+.profile-item-community { font-size: 12px; color: var(--sub); background: #f0f0f0; padding: 2px 6px; border-radius: 4px; }
+.profile-item-body { display: flex; justify-content: space-between; align-items: flex-start; font-size: 13px; color: #666; }
+.profile-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.profile-tag { font-size: 11px; padding: 2px 6px; border-radius: 4px; background: #f0f0f0; color: #666; }
+.profile-tag.habit { background: #e6fffb; color: var(--cyan); border: 1px solid #87e8de; }
+.profile-tag.pref { background: #fff7e6; color: #d46b08; border: 1px solid #ffd591; }
+.profile-actions { display: flex; justify-content: flex-end; margin-top: 5px; }
+.btn-edit-profile { padding: 6px 12px; background: #f0faff; color: var(--primary); border: 1px solid #bae7ff; border-radius: 6px; font-size: 12px; cursor: pointer; }
+.btn-edit-profile:active { background: #e6f7ff; }
+.pagination { display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 20px; padding-bottom: 10px; }
+.page-btn { padding: 8px 15px; background: #fff; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; color: #666; cursor: pointer; }
+.page-btn:disabled { color: #ccc; background: #f9f9f9; cursor: not-allowed; }
+.page-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.page-info { font-size: 13px; color: #666; }
+.edit-modal-content { text-align: left; padding: 15px; max-height: 60vh; overflow-y: auto; }
+.edit-form-group { margin-bottom: 15px; }
+.edit-form-group label { display: block; font-size: 13px; color: #666; margin-bottom: 5px; font-weight: bold; }
+.edit-form-group input, .edit-form-group select, .edit-form-group textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; outline: none; }
+.edit-form-group textarea { resize: vertical; min-height: 60px; }
+.edit-hint { font-size: 11px; color: #999; margin-top: 4px; }
+
+/* === 底部 Tab 栏 === */
+.tab-bar{position:fixed;bottom:0;width:100%;max-width:480px;height:60px;background:#fff;display:flex;justify-content:space-around;align-items:center;border-top:1px solid #eee;padding-bottom:env(safe-area-inset-bottom);z-index:90; left: 50%; transform: translateX(-50%);}
+.tab-item{display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--sub);font-size:10px;cursor:pointer;flex:1;position:relative}
+.tab-item i{font-size:18px;margin-bottom:3px}
+.tab-item.active{color:var(--primary)}
+
+/* === 悬浮录入按钮 === */
+.fab-container { position: absolute; bottom: 80px; right: 20px; z-index: 95; transition: all 0.3s ease; }
+.fab-btn { width: 56px; height: 56px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 4px 12px rgba(24, 144, 255, 0.4); cursor: pointer; border: none; transition: transform 0.2s; }
+.fab-btn:active { transform: scale(0.9); }
+.fab-label { position: absolute; right: 70px; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.7); color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 12px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+.fab-container:hover .fab-label { opacity: 1; }
+.fab-hidden { opacity: 0; pointer-events: none; transform: scale(0.5); }
+
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:1000;display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:.3s}
+.modal-overlay.active{opacity:1;visibility:visible}
+.modal-box{background:#fff;width:85%;max-width:360px;border-radius:12px;overflow:hidden;transform:scale(.9);transition:.3s;box-shadow:0 10px 25px rgba(0,0,0,.2); max-height: 80vh; display: flex; flex-direction: column;}
+.modal-overlay.active .modal-box{transform:scale(1)}
+.modal-title{padding:15px;font-size:16px;font-weight:bold;text-align:center;border-bottom:1px solid #f0f0f0; flex-shrink: 0;}
+.modal-content{padding:0; text-align:center;font-size:14px;color:#666; flex: 1; overflow: hidden; display: flex; flex-direction: column;}
+.modal-highlight{font-size:18px;font-weight:bold;color:var(--primary);margin:10px 0;padding:10px;background:#f0faff;border-radius:6px}
+.modal-sub{font-size:12px;color:var(--sub);margin-top:5px}
+.modal-footer{display:flex;border-top:1px solid #f0f0f0; flex-shrink: 0;}
+.modal-btn{flex:1;padding:12px;border:none;background:#fff;font-size:15px;cursor:pointer}
+.modal-btn.cancel{color:#666;border-right:1px solid #f0f0f0}
+.modal-btn.confirm{color:var(--primary);font-weight:bold}
+.add-model-icon-preview { width: 60px; height: 60px; border-radius: 50%; background: #f0f0f0; color: #666; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; margin: 0 auto 20px; }
+
+/* === 权限控制样式 === */
+.hidden-by-role { display: none !important; }
+.disabled-by-role { 
+    opacity: 0.5; pointer-events: none; position: relative;
+}
+.disabled-by-role::after {
+    content: '🔒'; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 12px;
+}
+
+/* === 团队管理样式 (重构) === */
+.team-worker-tabs { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 15px; border-bottom: 1px solid #eee; }
+.worker-tab { padding: 6px 12px; background: #f5f5f5; border-radius: 15px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.worker-tab.active { background: var(--primary); color: #fff; }
+.team-customer-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #fff; border-radius: 8px; margin-bottom: 8px; border: 1px solid #eee; }
+.team-customer-info { font-size: 14px; }
+.team-customer-meta { font-size: 11px; color: #999; }
+.btn-remove-assign { padding: 4px 8px; background: #fff1f0; color: var(--danger); border: 1px solid #ffa39e; border-radius: 4px; font-size: 12px; cursor: pointer; }
+.btn-add-customer { width: 100%; padding: 10px; background: #f0faff; color: var(--primary); border: 1px dashed #91d5ff; border-radius: 6px; margin-top: 10px; cursor: pointer; }
+
+@media(min-width:481px){body{background:#e0e0e0}}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="page-container">
+
+<!-- 客户列表 -->
+<div id="page-list" class="page active">
+<div class="header"><h2>客户管理</h2>
+<div class="search-bar"><i class="fas fa-search"></i><input type="text" placeholder="搜索客户姓名或电话..." id="searchInput" oninput="handleListSearch()"></div>
+<div class="filter-tabs" id="filterTabsContainer"></div></div>
+<div class="customer-list-wrapper">
+    <div class="customer-list" id="customerListContainer"></div>
+    <div class="pagination-controls" id="listPagination"></div>
+</div>
+</div>
+
+<!-- 客户详情 -->
+<div id="page-detail" class="page">
+<div class="header detail-header"><div class="back-btn" onclick="switchTab('list')"><i class="fas fa-arrow-left"></i></div><h2>客户详情</h2></div>
+<div class="detail-content" id="detailContent"></div></div>
+
+<!-- 录入订单 -->
+<div id="page-entry" class="page">
+<div class="header"><h2>录入订单</h2></div>
+<form id="entryForm" class="form-container">
+<div class="ai-trigger-btn" id="aiTriggerBtn" onclick="toggleAISection()"><i class="fas fa-magic"></i> 使用 AI 智能识别</div>
+<div id="aiSection" class="ai-section hidden">
+<div class="ai-header"><span>AI 智能识别</span><button type="button" class="ai-close-btn" onclick="toggleAISection()"><i class="fas fa-times"></i></button></div>
+<div class="ai-upload-area" id="aiUploadArea" onclick="document.getElementById('aiImageInput').click()">
+<input type="file" id="aiImageInput" accept="image/*" style="display:none" onchange="handleImageUpload(this)">
+<div id="aiPlaceholder" class="ai-placeholder"><div class="ai-icon"><i class="fas fa-camera-retro"></i></div><div class="ai-text">点击上传图片</div><div class="ai-sub">支持聊天截图、手写单照片</div></div>
+<img id="aiInlineImg" class="ai-inline-img hidden" src="" alt="">
+<div id="aiStatusOverlay" class="ai-status-overlay hidden">正在识别中...</div>
+<button type="button" id="aiReselectBtn" class="ai-reselect-btn hidden" onclick="reselectImage(event)"><i class="fas fa-redo"></i> 重选</button>
+</div></div>
+<div id="mergeAlert" class="alert-box hidden"><i class="fas fa-info-circle"></i><span>检测到老客户 <strong id="alertName"></strong>，当前剩余 <strong id="alertBalance"></strong> 桶。</span></div>
+<div class="form-group"><label>所属小区/区域 <span class="req">*</span></label><input type="text" id="userCommunity" placeholder="例如: 朝阳区" required list="communityList">
+<datalist id="communityList"><option value="朝阳区"><option value="海淀区"><option value="西城区"><option value="丰台区"><option value="通州区"><option value="大兴区"><option value="昌平区"><option value="顺义区"></datalist></div>
+<div class="form-group"><label>用户姓名 <span class="req">*</span></label><input type="text" id="userName" placeholder="输入姓名自动检索老客户" required></div>
+<div class="form-row"><div class="form-group half"><label>手机号 <span class="req">*</span></label><input type="tel" id="userPhone" placeholder="联系电话" required></div>
+<div class="form-group half"><label>会员ID</label><input type="text" id="memberId" placeholder="选填"></div></div>
+<div class="form-group"><label>用户微信号</label><input type="text" id="wechatId" placeholder="选填"></div>
+<div class="form-group"><label>是否在微信群</label><div class="radio-group"><label><input type="radio" name="inGroup" value="是" checked> 是</label><label><input type="radio" name="inGroup" value="否"> 否</label></div></div>
+<div class="form-group"><label>套餐类型</label><select id="packageType">
+<option value="套餐1" data-price="39.8" data-bottles="2">套餐1 (39.8元, 2桶)</option>
+<option value="套餐2" data-price="79.6" data-bottles="4">套餐2 (79.6元, 4桶)</option>
+<option value="套餐3" data-price="119.6" data-bottles="6" selected>套餐3 (119.6元, 6桶)</option>
+<option value="套餐4" data-price="199" data-bottles="10">套餐4 (199元, 10桶)</option>
+<option value="套餐5" data-price="318.6" data-bottles="16">套餐5 (318.6元, 16桶)</option>
+<option value="荐面礼套餐一" data-price="398" data-bottles="20">荐面礼套餐一 (398元, 20桶)</option>
+<option value="荐面礼套餐二" data-price="796" data-bottles="40">荐面礼套餐二 (796元, 40桶)</option>
+<option value="散订" data-price="0" data-bottles="0">散订/自定义</option></select></div>
+<div class="form-row"><div class="form-group half"><label>本次购买桶数 <span class="req">*</span></label>
+<div class="number-input small"><button type="button" onclick="adjustTotal(-1)">-</button><input type="number" id="totalBottles" value="6" readonly><button type="button" onclick="adjustTotal(1)">+</button></div></div>
+<div class="form-group half"><label>赠送水数量</label>
+<div class="number-input small gift-input"><button type="button" onclick="adjustGift(-1)">-</button><input type="number" id="giftBottles" value="0" readonly><button type="button" onclick="adjustGift(1)">+</button></div></div></div>
+<div class="form-group"><label>配送地址 <span class="req">*</span></label><textarea id="address" rows="2" placeholder="详细配送地址" required></textarea></div>
+<div class="btn-group"><button type="button" class="btn btn-reset" onclick="resetForm()">重置</button><button type="submit" class="btn btn-primary">录入</button></div>
+</form></div>
+
+<!-- 工作台 -->
+<div id="page-stats" class="page">
+<div class="header"><h2>工作台</h2></div>
+<div class="dashboard-content" id="dashboardContent"></div>
+</div>
+
+<!-- 我的 -->
+<div id="page-profile" class="page">
+<div class="header"><h2>我的</h2></div>
+<div class="profile-content">
+<div class="profile-header-card" onclick="handleProfileClick()">
+<div class="profile-avatar" id="profileAvatar"><i class="fas fa-user-tie"></i></div>
+<div class="profile-info">
+    <div class="profile-name" id="profileName">送水师傅</div>
+    <div class="profile-role" id="profileRole">高级配送员</div>
+    <div style="font-size:11px; background:rgba(255,255,255,0.2); padding:2px 6px; border-radius:4px; margin-top:4px; display:inline-block;" id="roleBadge">服务商</div>
+</div>
+<div style="color:rgba(255,255,255,.6)"><i class="fas fa-chevron-right"></i></div></div>
+
+<!-- 切换身份按钮 (演示用) -->
+<div style="text-align:center; margin-bottom:15px;">
+    <button onclick="toggleRole()" style="padding:6px 12px; background:#fff; border:1px solid #ddd; border-radius:4px; font-size:12px; color:#666;">
+        <i class="fas fa-exchange-alt"></i> 切换身份 (演示用)
+    </button>
+</div>
+
+<div class="profile-menu-group"><div class="menu-title">数据管理</div>
+<!-- 权限控制：团队管理 (仅 Admin) -->
+<div class="menu-item admin-only" onclick="switchTab('team-manage')"><div class="menu-icon cyan"><i class="fas fa-users-cog"></i></div><div class="menu-text">团队管理</div><div class="menu-arrow"><i class="fas fa-chevron-right"></i></div></div>
+<div class="menu-item admin-only" onclick="switchTab('customer-profiles')"><div class="menu-icon cyan"><i class="fas fa-address-card"></i></div><div class="menu-text">客户档案管理</div><div class="menu-arrow"><i class="fas fa-chevron-right"></i></div></div>
+<div class="menu-item admin-only" onclick="showExportModal()"><div class="menu-icon blue"><i class="fas fa-file-export"></i></div><div class="menu-text">导出数据</div><div class="menu-arrow"><i class="fas fa-chevron-right"></i></div></div>
+<div class="menu-item admin-only" onclick="restoreData()"><div class="menu-icon green"><i class="fas fa-cloud-download-alt"></i></div><div class="menu-text">恢复数据</div><div class="menu-arrow"><i class="fas fa-chevron-right"></i></div></div>
+<div class="menu-item" onclick="clearLocalData()"><div class="menu-icon red"><i class="fas fa-trash-alt"></i></div><div class="menu-text">清除缓存</div><div class="menu-arrow"><i class="fas fa-chevron-right"></i></div></div></div>
+
+<div class="profile-menu-group"><div class="menu-title">系统设置</div>
+<div class="menu-item admin-only" onclick="switchTab('ai-config')"><div class="menu-icon purple"><i class="fas fa-robot"></i></div><div class="menu-text">AI 模型配置</div><div class="menu-arrow"><i class="fas fa-chevron-right"></i></div></div>
+<div class="menu-item admin-only" onclick="switchTab('settings')"><div class="menu-icon orange"><i class="fas fa-cog"></i></div><div class="menu-text">参数设置</div><div class="menu-arrow"><i class="fas fa-chevron-right"></i></div></div>
+<div class="menu-item" onclick="alert('v1.0.0 © 2026')"><div class="menu-icon gray"><i class="fas fa-info-circle"></i></div><div class="menu-text">关于软件</div><div class="menu-arrow"><i class="fas fa-chevron-right"></i></div></div></div>
+<div class="profile-footer"><button class="btn-logout" id="btnLogout" onclick="toggleLoginStatus()">退出登录</button></div>
+</div></div>
+
+<!-- AI 配置页 -->
+<div id="page-ai-config" class="page">
+<div class="header detail-header"><div class="back-btn" onclick="switchTab('profile')"><i class="fas fa-arrow-left"></i></div><h2>AI 模型配置</h2></div>
+<div class="ai-config-content">
+    <div class="ai-sidebar" id="aiSidebar"></div>
+    <div class="ai-main" id="aiMain"></div>
+</div>
+</div>
+
+<!-- 参数设置页 -->
+<div id="page-settings" class="page">
+<div class="header detail-header"><div class="back-btn" onclick="switchTab('profile')"><i class="fas fa-arrow-left"></i></div><h2>参数设置</h2></div>
+<div class="settings-content" id="settingsContent"></div></div>
+
+<!-- 客户档案管理页 -->
+<div id="page-customer-profiles" class="page">
+<div class="header detail-header">
+    <div class="back-btn" onclick="switchTab('profile')"><i class="fas fa-arrow-left"></i></div>
+    <h2>客户档案管理</h2>
+</div>
+<div style="padding: 10px 15px 0; background: #fff;">
+    <div class="search-bar" style="margin:0">
+        <i class="fas fa-search"></i>
+        <input type="text" id="profileSearchInput" placeholder="搜索姓名、电话或微信号..." oninput="renderCustomerProfiles()">
+    </div>
+</div>
+<div class="profiles-content" id="profilesContent"></div>
+<div id="profilesPagination" class="pagination"></div>
+</div>
+
+<!-- === 新增：团队管理页 (重构) === -->
+<div id="page-team-manage" class="page">
+<div class="header detail-header">
+    <div class="back-btn" onclick="switchTab('profile')"><i class="fas fa-arrow-left"></i></div>
+    <h2>团队管理</h2>
+</div>
+<div style="padding: 15px;">
+    <!-- 添加送水工按钮 -->
+    <div style="margin-bottom:15px;">
+        <button onclick="showAddWorkerModal()" style="width:100%; padding:10px; background:var(--primary); color:#fff; border:none; border-radius:6px;"><i class="fas fa-user-plus"></i> 添加送水工</button>
+    </div>
+
+    <!-- 送水工 Tab 栏 -->
+    <div class="team-worker-tabs" id="workerTabsContainer"></div>
+
+    <!-- 当前送水工的客户列表 -->
+    <div id="teamCustomerListContainer"></div>
+    
+    <!-- 添加客户按钮 (仅在有选中工人且非"全部"时显示) -->
+    <button id="btnAddCustomerToWorker" class="btn-add-customer" style="display:none;" onclick="showAssignCustomerModal()">
+        <i class="fas fa-plus"></i> 添加负责客户
+    </button>
+</div>
+</div>
+
+<!-- 悬浮按钮 -->
+<div class="fab-container" id="fabContainer" onclick="switchTab('entry')">
+    <div class="fab-label">快速录入</div>
+    <button class="fab-btn"><i class="fas fa-plus"></i></button>
+</div>
+
+</div>
+
+<nav class="tab-bar" id="mainTabBar">
+<div class="tab-item active" onclick="switchTab('list')"><i class="fas fa-users"></i><span>客户</span></div>
+<div class="tab-item" onclick="switchTab('stats')"><i class="fas fa-clipboard-list"></i><span>工作台</span></div>
+<div class="tab-item" onclick="switchTab('profile')"><i class="fas fa-user-circle"></i><span>我的</span></div>
+</nav>
+
+<!-- 配送确认弹框 -->
+<div id="deliveryModal" class="modal-overlay hidden"><div class="modal-box">
+<div class="modal-title">确认配送</div>
+<div class="modal-content" style="padding:20px"><p>请确认配送数量是否正确？</p><div class="modal-highlight" id="modalHighlightText"></div><p class="modal-sub">扣除后剩余：<span id="modalRemainText">0</span> 桶</p></div>
+<div class="modal-footer"><button class="modal-btn cancel" onclick="closeDeliveryModal()">取消</button><button class="modal-btn confirm" onclick="executeDelivery()">确认</button></div>
+</div></div>
+
+<!-- 客户档案编辑弹框 -->
+<div id="editProfileModal" class="modal-overlay hidden"><div class="modal-box">
+<div class="modal-title">编辑客户档案</div>
+<div class="modal-content">
+    <div class="edit-modal-content">
+        <div class="edit-form-group"><label>客户姓名</label><input type="text" id="editName" readonly style="background:#f5f5f5;color:#999"></div>
+        <div class="edit-form-group"><label>客户微信号</label><input type="text" id="editWechat" placeholder="请输入微信号"></div>
+        <div class="edit-form-group"><label>饮用习惯 (天/桶)</label><input type="number" id="editDays" min="1" max="60" placeholder="留空则使用全局默认"><div class="edit-hint">全局默认: <span id="globalDaysHint">12</span> 天。留空或填0表示使用默认值。</div></div>
+        <div class="edit-form-group"><label>配送偏好</label><select id="editPref"><option value="">无特殊要求</option><option value="放门口">放门口</option><option value="需电话联系">需电话联系</option><option value="周末不送">周末不送</option><option value="工作日送">仅工作日送</option><option value="指定时间">指定时间段</option></select></div>
+        <div class="edit-form-group"><label>备注信息</label><textarea id="editNotes" placeholder="例如: 家有老人、需开发票、公司前台等"></textarea></div>
+    </div>
+</div>
+<div class="modal-footer"><button class="modal-btn cancel" onclick="closeEditProfileModal()">取消</button><button class="modal-btn confirm" onclick="saveCustomerProfile()">保存</button></div>
+</div></div>
+
+<!-- 添加模型弹窗 -->
+<div id="addModelModal" class="modal-overlay hidden"><div class="modal-box">
+<div class="modal-title">添加提供商</div>
+<div class="modal-content" style="padding: 20px; text-align: left;">
+    <div class="add-model-icon-preview" id="addModelIconPreview">P</div>
+    <div class="edit-form-group"><label>提供商名称</label><input type="text" id="addModelName" placeholder="例如 OpenAI" oninput="updateAddModelPreview()"></div>
+    <div class="edit-form-group"><label>提供商类型</label><select id="addModelType"><option value="OpenAI">OpenAI</option><option value="OpenAI-Response">OpenAI-Response</option><option value="Gemini">Gemini</option><option value="Anthropic">Anthropic</option><option value="Azure OpenAI">Azure OpenAI</option><option value="New API">New API</option><option value="CherryIN">CherryIN</option><option value="Ollama">Ollama</option></select></div>
+</div>
+<div class="modal-footer"><button class="modal-btn cancel" onclick="closeAddModelModal()">取消</button><button class="modal-btn confirm" onclick="confirmAddModel()">确定</button></div>
+</div></div>
+
+<!-- 导出数据弹窗 -->
+<div id="exportModal" class="modal-overlay hidden"><div class="modal-box">
+<div class="modal-title">导出 / 备份数据</div>
+<div class="modal-content">
+    <div class="export-options">
+        <div class="export-btn json" onclick="exportData('json')"><i class="fas fa-database"></i> 备份数据 (.json)</div>
+        <div class="export-btn excel" onclick="exportData('excel')"><i class="fas fa-file-excel"></i> 导出 Excel (.csv)</div>
+        <div class="export-btn csv" onclick="exportData('csv')"><i class="fas fa-file-csv"></i> 导出 CSV (.csv)</div>
+        <div style="font-size:11px; color:#999; text-align:center; margin-top:5px;">注: 请使用“备份数据”生成的文件进行“恢复数据”</div>
+    </div>
+</div>
+<div class="modal-footer"><button class="modal-btn cancel" onclick="closeExportModal()">取消</button></div>
+</div></div>
+
+<!-- === 新增：添加送水工弹窗 === -->
+<div id="addWorkerModal" class="modal-overlay hidden"><div class="modal-box">
+<div class="modal-title">添加送水工</div>
+<div class="modal-content" style="padding: 20px; text-align: left;">
+    <div class="edit-form-group"><label>姓名 <span style="color:red">*</span></label><input type="text" id="newWorkerName" placeholder="例如: 小张"></div>
+    <div class="edit-form-group"><label>微信号</label><input type="text" id="newWorkerWechat" placeholder="用于登录或联系"></div>
+</div>
+<div class="modal-footer"><button class="modal-btn cancel" onclick="closeAddWorkerModal()">取消</button><button class="modal-btn confirm" onclick="confirmAddWorker()">确定</button></div>
+</div></div>
+
+<!-- === 新增：分配客户弹窗 === -->
+<div id="assignCustomerModal" class="modal-overlay hidden"><div class="modal-box">
+<div class="modal-title">选择客户分配</div>
+<div class="modal-content" style="padding: 10px; text-align: left; max-height: 60vh; overflow-y: auto;">
+    <div id="unassignedCustomerList"></div>
+</div>
+<div class="modal-footer"><button class="modal-btn cancel" onclick="closeAssignCustomerModal()">关闭</button></div>
+</div></div>
+
+<!-- 隐藏的文件输入框 -->
+<input type="file" id="restoreFileInput" accept=".json" style="display:none" onchange="handleRestoreFile(this)">
+
+<script>
+// ===== 核心状态 =====
+let DAYS_PER_BOTTLE = 12, BUCKETS_PER_CASE = 2;
+let currentFilterCommunity = 'all', isLoggedIn = true, currentCustomerId = null, currentUnit = 'bucket';
+let editingCustomerId = null;
+let profileCurrentPage = 1;
+const PROFILE_PAGE_SIZE = 10;
+let listCurrentPage = 1;
+const LIST_PAGE_SIZE = 10;
+let listSearchTerm = '';
+let currentRankType = 'month';
+
+// === 权限与团队状态 ===
+let currentRole = 'admin'; // 'admin' | 'worker'
+let currentWorkerId = 'w_001'; // 模拟当前登录的工人ID
+let selectedWorkerId = 'all'; // 团队管理页当前选中的工人
+
+let workers = [
+    { id: 'w_001', name: '小张', wechat: 'zhang_san_wx' },
+    { id: 'w_002', name: '小李', wechat: 'li_si_wx' }
+];
+
+const DEFAULT_SETTINGS = {daysPerBottle:12,bucketsPerCase:2,urgentBalance:2,criticalDays:3,warningDays:7,defaultPackage:'套餐3',autoMatchPackage:true,dailyReminder:false,reminderTime:'08:00', openPermissions: false};
+let appSettings = Object.assign({}, DEFAULT_SETTINGS);
+const SETTING_LIMITS = {daysPerBottle:{min:1,max:60},bucketsPerCase:{min:1,max:12},urgentBalance:{min:0,max:20},criticalDays:{min:0,max:60},warningDays:{min:1,max:120}};
+
+let aiProviders = [
+{id:'silicon',name:'硅基流动',icon:'S',color:'#722ED1',enabled:true,apiKey:'sk-xxxxxxxxxxxx',baseUrl:'https://api.siliconflow.cn',models:[{name:'BAAI/bge-m3',group:'BAAI'},{name:'Pro/MiniMax-M2.5',group:'Pro'}]},
+{id:'minimax',name:'MiniMax',icon:'M',color:'#eb2f96',enabled:true,apiKey:'',baseUrl:'https://api.minimax.chat',models:[]},
+{id:'cloud',name:'云雾',icon:'云',color:'#52C41A',enabled:true,apiKey:'',baseUrl:'',models:[]},
+{id:'deepseek',name:'深度求索',icon:'D',color:'#1890FF',enabled:true,apiKey:'',baseUrl:'https://api.deepseek.com',models:[]},
+{id:'cherry',name:'CherryIN',icon:'IN',color:'#f5222d',enabled:true,apiKey:'',baseUrl:'',models:[]},
+{id:'local',name:'本地模型',icon:'L',color:'#999',enabled:false,apiKey:'local',baseUrl:'http://localhost:8080',models:[{name:'qwen2-vl-7b',group:'Local'}]}
+];
+let currentProviderIndex = 0;
+
+let customers = [
+{id:1,name:'李刚',phone:'13800138000',wechat:'ligang_wx',inGroup:'是',address:'朝阳区某某小区3号楼2单元',community:'朝阳区',totalBottles:20,balance:2,daysPerBottle:20,deliveryPref:'放门口',notes:'家有老人，动作轻点',lastDeliveryDate:new Date(Date.now()-10*864e5).toISOString(),lastPackage:'套餐3',assignedTo:'w_001',deliveryHistory:[{id:101,date:'2026-08-06 15:23',amount:3,unit:'件',actualBottles:6,remark:''},{id:102,date:'2023-10-25 14:30',amount:4,unit:'桶',actualBottles:4,remark:'放门口鞋柜上'}]},
+{id:2,name:'王五',phone:'13900139000',wechat:'wang_wu',inGroup:'否',address:'海淀区科技园A座',community:'海淀区',totalBottles:10,balance:8,daysPerBottle:7,deliveryPref:'需电话联系',notes:'公司前台代收',lastDeliveryDate:new Date(Date.now()-2*864e5).toISOString(),lastPackage:'套餐1',assignedTo:'w_002',deliveryHistory:[]},
+{id:3,name:'张三',phone:'13700137000',wechat:'zhang_san',inGroup:'是',address:'西城区金融街8号',community:'西城区',totalBottles:50,balance:1,lastDeliveryDate:new Date(Date.now()-20*864e5).toISOString(),lastPackage:'套餐4',assignedTo:'w_001',deliveryHistory:[]},
+{id:4,name:'赵六',phone:'13600136000',wechat:'zhao_liu',inGroup:'是',address:'丰台区总部基地',community:'丰台区',totalBottles:15,balance:5,lastDeliveryDate:new Date(Date.now()-5*864e5).toISOString(),lastPackage:'套餐2',assignedTo:'w_002',deliveryHistory:[]},
+{id:5,name:'孙七',phone:'13500135000',wechat:'sun_qi',inGroup:'否',address:'通州区万达广场',community:'通州区',totalBottles:8,balance:3,lastDeliveryDate:new Date(Date.now()-15*864e5).toISOString(),lastPackage:'套餐1',assignedTo:null,deliveryHistory:[]}, // 未分配
+{id:6,name:'周八',phone:'13400134000',wechat:'zhou_ba',inGroup:'是',address:'大兴区亦庄',community:'大兴区',totalBottles:30,balance:12,lastDeliveryDate:new Date(Date.now()-864e5).toISOString(),lastPackage:'套餐5',assignedTo:'w_002',deliveryHistory:[]},
+{id:7,name:'吴九',phone:'13300133000',wechat:'wu_jiu',inGroup:'否',address:'昌平区回龙观',community:'昌平区',totalBottles:5,balance:0,lastDeliveryDate:new Date(Date.now()-30*864e5).toISOString(),lastPackage:'散订',assignedTo:'w_001',deliveryHistory:[]},
+{id:8,name:'郑十',phone:'13200132000',wechat:'zheng_shi',inGroup:'是',address:'顺义区空港',community:'顺义区',totalBottles:12,balance:6,lastDeliveryDate:new Date(Date.now()-8*864e5).toISOString(),lastPackage:'套餐3',assignedTo:'w_002',deliveryHistory:[]},
+{id:9,name:'陈十一',phone:'13100131000',wechat:'chen_shiyi',inGroup:'是',address:'朝阳区望京',community:'朝阳区',totalBottles:10,balance:4,lastDeliveryDate:new Date(Date.now()-3*864e5).toISOString(),lastPackage:'套餐2',assignedTo:'w_001',deliveryHistory:[]},
+{id:10,name:'林十二',phone:'13000130000',wechat:'lin_shier',inGroup:'是',address:'房山区良乡',community:'房山区',totalBottles:5,balance:2,lastDeliveryDate:new Date().toISOString(),lastPackage:'套餐1',assignedTo:null,deliveryHistory:[]}, // 未分配
+{id:11,name:'黄十三',phone:'12900129000',wechat:'huang_shisan',inGroup:'否',address:'门头沟区河滩',community:'门头沟',totalBottles:3,balance:1,lastDeliveryDate:new Date().toISOString(),lastPackage:'散订',assignedTo:'w_001',deliveryHistory:[]},
+{id:12,name:'何十四',phone:'12800128000',wechat:'he_shisi',inGroup:'是',address:'平谷区城关',community:'平谷区',totalBottles:8,balance:5,lastDeliveryDate:new Date().toISOString(),lastPackage:'套餐2',assignedTo:'w_002',deliveryHistory:[]},
+{id:13,name:'高十五',phone:'12700127000',wechat:'gao_shiwu',inGroup:'是',address:'密云区鼓楼',community:'密云区',totalBottles:12,balance:8,lastDeliveryDate:new Date().toISOString(),lastPackage:'套餐3',assignedTo:'w_001',deliveryHistory:[]},
+{id:14,name:'罗十六',phone:'12600126000',wechat:'luo_shiliu',inGroup:'否',address:'延庆区妫川',community:'延庆区',totalBottles:6,balance:3,lastDeliveryDate:new Date().toISOString(),lastPackage:'套餐1',assignedTo:'w_002',deliveryHistory:[]},
+{id:15,name:'梁十七',phone:'12500125000',wechat:'liang_shiqi',inGroup:'是',address:'怀柔区青春路',community:'怀柔区',totalBottles:9,balance:4,lastDeliveryDate:new Date().toISOString(),lastPackage:'套餐2',assignedTo:'w_001',deliveryHistory:[]}
+];
+
+// ===== 初始化 =====
+document.addEventListener('DOMContentLoaded', () => {
+    loadAIConfig(); loadAppSettings(); loadCustomerProfiles(); applySettingsToRuntime();
+    const pkgSel = document.getElementById('packageType');
+    pkgSel.value = appSettings.defaultPackage;
+    pkgSel.dispatchEvent(new Event('change'));
+    renderFilterTabs(); renderCustomers(); renderDashboard(); updateProfileUI();
+    updateUIByRole();
+    document.getElementById('userName').addEventListener('input', checkExistingCustomer);
+    document.getElementById('userPhone').addEventListener('input', checkExistingCustomer);
+    document.getElementById('packageType').addEventListener('change', function(){
+        const b = parseInt(this.options[this.selectedIndex].getAttribute('data-bottles'))||0;
+        if(b>0) document.getElementById('totalBottles').value = b;
+    });
+    document.getElementById('entryForm').addEventListener('submit', e=>{e.preventDefault();submitOrder()});
+});
+
+// ===== 权限控制逻辑 =====
+function toggleRole() {
+    currentRole = currentRole === 'admin' ? 'worker' : 'admin';
+    if (currentRole === 'worker') currentWorkerId = 'w_001'; 
+    updateUIByRole();
+    renderCustomers();
+    alert(`已切换为: ${currentRole === 'admin' ? '服务商 (Admin)' : '送水工 (Worker: 小张)'}`);
+}
+
+function updateUIByRole() {
+    const isAdmin = currentRole === 'admin';
+    const roleBadge = document.getElementById('roleBadge');
+    const roleName = document.getElementById('profileName');
+    const roleTitle = document.getElementById('profileRole');
+    
+    if (isAdmin) {
+        roleBadge.innerText = '服务商';
+        roleName.innerText = '老板';
+        roleTitle.innerText = '系统管理员';
+    } else {
+        roleBadge.innerText = '送水工';
+        roleName.innerText = '小张';
+        roleTitle.innerText = '配送员';
+    }
+
+    const adminItems = document.querySelectorAll('.admin-only');
+    adminItems.forEach(item => {
+        if (isAdmin) item.classList.remove('hidden-by-role');
+        else item.classList.add('hidden-by-role');
+    });
+
+    if (!isAdmin) {
+        const currentPage = document.querySelector('.page.active').id;
+        if (['page-ai-config', 'page-settings', 'page-customer-profiles', 'page-team-manage'].includes(currentPage)) {
+            switchTab('profile');
+        }
+    }
+}
+
+// ===== Tab 切换 =====
+function switchTab(t){
+    const bar = document.getElementById('mainTabBar');
+    const fab = document.getElementById('fabContainer');
+    if (t==='detail' || t==='ai-config' || t==='settings' || t==='customer-profiles' || t==='team-manage') {
+        bar.style.display = 'none'; fab.classList.add('fab-hidden');
+    } else {
+        bar.style.display = 'flex';
+        if (t === 'entry') fab.classList.add('fab-hidden'); else fab.classList.remove('fab-hidden');
+    }
+    document.querySelectorAll('.tab-item').forEach(el=>el.classList.remove('active'));
+    const tabs = ['list', 'stats', 'profile'];
+    const idx = tabs.indexOf(t);
+    if(idx !== -1) document.querySelectorAll('.tab-item')[idx].classList.add('active');
+    document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+    document.getElementById('page-'+t).classList.add('active');
+    if(t==='list'){renderFilterTabs();renderCustomers()}
+    if(t==='stats') renderDashboard();
+    if(t==='ai-config') renderAIConfigPage();
+    if(t==='settings') renderSettingsPage();
+    if(t==='customer-profiles') { profileCurrentPage = 1; renderCustomerProfiles(); }
+    if(t==='team-manage') { selectedWorkerId = 'all'; renderTeamManage(); } // 重置选中
+    if(t==='entry'&&!window.isFromDetail){document.getElementById('mergeAlert').classList.add('hidden');resetAISection()}
+    window.isFromDetail = false;
+}
+
+// ===== 客户列表 =====
+function handleListSearch() { listSearchTerm = document.getElementById('searchInput').value; listCurrentPage = 1; renderCustomers(); }
+function renderFilterTabs(){
+    const c = document.getElementById('filterTabsContainer');
+    const comms = [...new Set(customers.map(x=>x.community))].sort();
+    let h = `<span class="tab ${currentFilterCommunity==='all'?'active':''}" onclick="filterByCommunity('all')">全部</span>`;
+    comms.forEach(x=>h+=`<span class="tab ${currentFilterCommunity===x?'active':''}" onclick="filterByCommunity('${x}')">${x}</span>`);
+    c.innerHTML = h;
+}
+function filterByCommunity(c){currentFilterCommunity=c;renderFilterTabs();listCurrentPage=1;renderCustomers()}
+function renderCustomers(){
+    const c = document.getElementById('customerListContainer');
+    const pag = document.getElementById('listPagination');
+    c.innerHTML='';
+    let f = customers.filter(x => {
+        const matchSearch = (x.name.includes(listSearchTerm) || x.phone.includes(listSearchTerm));
+        const matchComm = (currentFilterCommunity==='all' || x.community===currentFilterCommunity);
+        const matchPerm = (currentRole === 'admin' || appSettings.openPermissions || x.assignedTo === currentWorkerId);
+        return matchSearch && matchComm && matchPerm;
+    });
+    f = f.map(x=>{ const personalDays = x.daysPerBottle || appSettings.daysPerBottle; return {...x, daysRemaining: x.balance * personalDays, personalDays}; }).sort((a,b)=>a.daysRemaining-b.daysRemaining);
+    const totalItems = f.length;
+    const totalPages = Math.ceil(totalItems / LIST_PAGE_SIZE) || 1;
+    if (listCurrentPage > totalPages) listCurrentPage = totalPages;
+    const start = (listCurrentPage - 1) * LIST_PAGE_SIZE;
+    const end = start + LIST_PAGE_SIZE;
+    const pageData = f.slice(start, end);
+    if(!pageData.length){c.innerHTML='<div style="text-align:center;padding:20px;color:#999">暂无匹配客户</div>'; pag.innerHTML=''; return}
+    pageData.forEach(x=>{
+        let sc='normal'; if(x.balance<=appSettings.urgentBalance)sc='urgent'; else if(x.balance>10)sc='sufficient';
+        let bc='days-safe', dt=`${x.daysRemaining}天`;
+        if(x.daysRemaining<=appSettings.criticalDays){bc='days-critical';dt=`仅剩${x.daysRemaining}天!`}
+        else if(x.daysRemaining<=appSettings.warningDays) bc='days-warning';
+        const customTag = x.daysPerBottle ? '<span class="tag-group custom">自定义</span>' : '';
+        const prefTag = x.deliveryPref ? `<span class="tag-group" style="background:#fff7e6;color:#d46b08;border:1px solid #ffd591">${x.deliveryPref}</span>` : '';
+        const card = document.createElement('div'); card.className=`customer-card ${sc}`; card.onclick=()=>openCustomerDetail(x.id);
+        card.innerHTML = `<div class="avatar">${x.name.charAt(0)}</div><div class="card-info"><div class="customer-name">${x.name} ${customTag} ${prefTag}<span class="tag-group" style="background:#f0f0f0;color:#666">${x.community}</span>${x.inGroup==='是'?'<span class="tag-group in-group">群内</span>':''}</div><div class="customer-address"><i class="fas fa-map-marker-alt" style="font-size:10px;margin-right:4px"></i>${x.address}</div><div class="customer-meta">${x.phone} | ${x.lastPackage||'散订'} | ${x.personalDays}天/桶</div></div><div class="card-data-area"><span class="days-badge ${bc}">${dt}</span><div class="balance-display"><span class="balance-num">${x.balance}</span><span class="balance-unit">桶</span></div></div>`;
+        c.appendChild(card);
+    });
+    let pagHtml = '';
+    if (totalPages > 1) {
+        pagHtml += `<button class="page-btn" onclick="changeListPage(-1)" ${listCurrentPage === 1 ? 'disabled' : ''}>上一页</button><span class="page-info">${listCurrentPage} / ${totalPages}</span><button class="page-btn" onclick="changeListPage(1)" ${listCurrentPage === totalPages ? 'disabled' : ''}>下一页</button>`;
+    }
+    pag.innerHTML = pagHtml;
+}
+function changeListPage(delta) { listCurrentPage += delta; renderCustomers(); document.querySelector('.customer-list-wrapper').scrollTop = 0; }
+
+// ===== 客户详情 =====
+function openCustomerDetail(id){
+    currentCustomerId = id;
+    const cu = customers.find(x=>x.id===id); if(!cu)return;
+    let hh='';
+    let undoBtnHtml = '';
+    if(cu.deliveryHistory && cu.deliveryHistory.length > 0) {
+        undoBtnHtml = `<button class="btn-undo" onclick="undoLastDelivery()"><i class="fas fa-undo"></i> 撤销上次</button>`;
+    }
+    if(cu.deliveryHistory.length){
+        hh = [...cu.deliveryHistory].sort((a,b)=>new Date(b.date)-new Date(a.date)).map(r=>`<li class="history-item"><div class="history-card"><div class="history-header"><span class="history-date"><i class="far fa-clock"></i> ${r.date}</span><span class="history-amount">-${r.amount} ${r.unit}</span></div>${r.remark?`<div class="history-remark"><i class="fas fa-quote-left" style="font-size:10px;color:#ccc;margin-right:4px"></i>${r.remark}</div>`:''}<div style="font-size:10px;color:#999;margin-top:4px;text-align:right">实扣 ${r.actualBottles} 桶</div></div></li>`).join('');
+    } else hh = '<div class="empty-history">暂无配送记录</div>';
+    const personalDaysText = cu.daysPerBottle ? `${cu.daysPerBottle}天/桶 (自定义)` : `${appSettings.daysPerBottle}天/桶 (默认)`;
+    const prefText = cu.deliveryPref || '无特殊要求';
+    const notesText = cu.notes || '无';
+    
+    const editBtnHtml = currentRole === 'admin' 
+        ? `<button class="btn-edit-profile" onclick="openEditProfileModal(${cu.id})"><i class="fas fa-edit"></i> 编辑档案</button>`
+        : `<button class="btn-edit-profile disabled-by-role" disabled><i class="fas fa-lock"></i> 无权编辑</button>`;
+
+    document.getElementById('detailContent').innerHTML = `
+        <div class="compact-header-card"><div class="compact-stat-side total"><div class="compact-stat-num">${cu.totalBottles}</div><div class="compact-stat-unit">桶</div><div class="compact-stat-label">总购水</div></div><div class="compact-stat-side"><div class="compact-stat-num">${cu.balance}</div><div class="compact-stat-unit">桶</div><div class="compact-stat-label">余量</div></div><div class="compact-info-side"><div class="compact-info-row"><span class="compact-info-label">姓名</span><span class="compact-info-value">${cu.name}</span></div><div class="compact-info-row"><span class="compact-info-label">电话</span><span class="compact-info-value">${cu.phone}</span></div><div class="compact-info-row"><span class="compact-info-label">微信</span><span class="compact-info-value" style="color:#13c2c2">${cu.wechat||'-'}</span></div><div class="compact-info-row"><span class="compact-info-label">地址</span><span class="compact-info-value">${cu.address}</span></div><div class="compact-info-row"><span class="compact-info-label">习惯</span><span class="compact-info-value" style="color:#13c2c2">${personalDaysText}</span></div><div class="compact-info-row"><span class="compact-info-label">偏好</span><span class="compact-info-value" style="color:#d46b08">${prefText}</span></div><div class="compact-info-row"><span class="compact-info-label">备注</span><span class="compact-info-value" style="color:#666;font-size:12px">${notesText}</span></div></div></div>
+        <div class="delivery-section-card"><div class="delivery-widget"><div class="widget-label">本次配送</div><div class="stepper"><button class="step-btn minus" onclick="adjustDelivery(-1)">-</button><input type="text" id="deliveryInput" value="0" readonly style="width:36px"><button class="step-btn plus" onclick="adjustDelivery(1)">+</button><select id="unitSelect" class="unit-select" onchange="handleUnitChange()"><option value="bucket">桶</option><option value="case">件</option></select></div></div><div class="remark-area"><input type="text" id="deliveryRemark" placeholder="备注: 如放门口、周末送..."></div><button class="btn-confirm-delivery" id="btnConfirmDelivery">确认配送</button></div>
+        <div class="history-section"><div class="history-header-row"><div class="history-title"><i class="fas fa-history"></i> 配送记录</div>${undoBtnHtml}</div><ul class="history-list">${hh}</ul></div>
+        <div style="margin-top:15px; text-align:right;">${editBtnHtml}</div>`;
+    currentUnit='bucket';
+    document.getElementById('unitSelect').value='bucket';
+    document.getElementById('deliveryInput').value=0;
+    document.getElementById('deliveryRemark').value='';
+    const btn = document.getElementById('btnConfirmDelivery');
+    const nb = btn.cloneNode(true); btn.parentNode.replaceChild(nb,btn);
+    const fb = document.getElementById('btnConfirmDelivery');
+    if(cu.balance<=0){ document.getElementById('unitSelect').disabled=true; fb.innerText='水已送完，请继续录入订单'; fb.classList.add('guide-entry'); fb.onclick=()=>goToEntryWithCustomer(cu); }
+    else { if(cu.balance<BUCKETS_PER_CASE) document.getElementById('unitSelect').disabled=true; else document.getElementById('unitSelect').disabled=false; fb.innerText='确认配送'; fb.classList.remove('guide-entry'); fb.onclick=openDeliveryModal; }
+    switchTab('detail');
+}
+function undoLastDelivery() {
+    const cu = customers.find(x => x.id === currentCustomerId);
+    if (!cu || !cu.deliveryHistory || cu.deliveryHistory.length === 0) return;
+    if (!confirm('确定要撤销上一次配送记录吗？\n这将把水退回客户余额。')) return;
+    let latestIndex = -1; let latestTime = 0;
+    cu.deliveryHistory.forEach((h, index) => { const t = new Date(h.date).getTime(); if (t > latestTime) { latestTime = t; latestIndex = index; } });
+    if (latestIndex !== -1) {
+        const lastRecord = cu.deliveryHistory[latestIndex];
+        cu.balance += lastRecord.actualBottles;
+        cu.deliveryHistory.splice(latestIndex, 1);
+        alert(`已撤销 ${lastRecord.date} 的配送记录。\n客户余额已恢复 ${lastRecord.actualBottles} 桶。`);
+        openCustomerDetail(currentCustomerId);
+    }
+}
+function handleUnitChange(){ const u=document.getElementById('unitSelect').value, inp=document.getElementById('deliveryInput'); let v=parseInt(inp.value)||0; inp.value = u==='case'?Math.floor(v/BUCKETS_PER_CASE):v*BUCKETS_PER_CASE; currentUnit=u; validateDeliveryInput(); }
+function validateDeliveryInput(){ const cu=customers.find(x=>x.id===currentCustomerId); if(!cu)return; const inp=document.getElementById('deliveryInput'); let v=parseInt(inp.value)||0; let mx=cu.balance; if(currentUnit==='case')mx=Math.floor(cu.balance/BUCKETS_PER_CASE); if(v>mx)inp.value=mx; if(v<0)inp.value=0; }
+function adjustDelivery(d){const inp=document.getElementById('deliveryInput');inp.value=(parseInt(inp.value)||0)+d;validateDeliveryInput()}
+function openDeliveryModal(){ const cu=customers.find(x=>x.id===currentCustomerId), v=parseInt(document.getElementById('deliveryInput').value)||0; if(v<=0){alert('请先选择配送数量');return} let ab=v; if(currentUnit==='case')ab=v*BUCKETS_PER_CASE; document.getElementById('modalHighlightText').innerText=`本次配送：${v} ${currentUnit==='case'?'件':'桶'} (${ab} 桶)`; document.getElementById('modalRemainText').innerText=cu.balance-ab; const m=document.getElementById('deliveryModal');m.classList.remove('hidden');void m.offsetWidth;m.classList.add('active'); }
+function closeDeliveryModal(){const m=document.getElementById('deliveryModal');m.classList.remove('active');setTimeout(()=>m.classList.add('hidden'),300)}
+function executeDelivery(){ const cu=customers.find(x=>x.id===currentCustomerId), v=parseInt(document.getElementById('deliveryInput').value)||0, rm=document.getElementById('deliveryRemark').value.trim(); let ab=v; if(currentUnit==='case')ab=v*BUCKETS_PER_CASE; if(ab>cu.balance){alert('数据异常');closeDeliveryModal();return} cu.balance-=ab; cu.lastDeliveryDate=new Date().toISOString(); const n=new Date(), ds=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')} ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`; cu.deliveryHistory.push({id:Date.now(),date:ds,amount:v,unit:currentUnit==='case'?'件':'桶',actualBottles:ab,remark:rm}); cu.lastRemark=rm; closeDeliveryModal(); setTimeout(()=>openCustomerDetail(currentCustomerId),300); }
+function goToEntryWithCustomer(cu){ document.getElementById('userName').value=cu.name; document.getElementById('userPhone').value=cu.phone; document.getElementById('wechatId').value=cu.wechat||''; document.getElementById('address').value=cu.address; document.getElementById('userCommunity').value=cu.community; const r=document.querySelector(`input[name="inGroup"][value="${cu.inGroup}"]`); if(r)r.checked=true; const ps=document.getElementById('packageType'); for(let i=0;i<ps.options.length;i++)if(ps.options[i].value===cu.lastPackage){ps.selectedIndex=i;ps.dispatchEvent(new Event('change'));break} checkExistingCustomer(); window.isFromDetail=true; switchTab('entry'); }
+
+// ===== 工作台 =====
+function renderDashboard() {
+    const container = document.getElementById('dashboardContent');
+    const today = new Date().toISOString().split('T')[0];
+    const currentMonth = today.substring(0, 7);
+    let todayDelivered = 0; let totalRemaining = 0; let urgentCount = 0; let monthlyConsumption = {};
+    const visibleCustomers = customers.filter(c => currentRole === 'admin' || appSettings.openPermissions || c.assignedTo === currentWorkerId);
+    visibleCustomers.forEach(c => {
+        if (c.deliveryHistory) { c.deliveryHistory.forEach(h => { if (h.date.startsWith(today)) todayDelivered += h.actualBottles; if (h.date.startsWith(currentMonth)) { if (!monthlyConsumption[c.id]) monthlyConsumption[c.id] = 0; monthlyConsumption[c.id] += h.actualBottles; } }); }
+        totalRemaining += c.balance; if (c.balance <= appSettings.urgentBalance) urgentCount++;
+    });
+    let urgentTasks = [], warningTasks = [], upcomingTasks = [];
+    visibleCustomers.forEach(c => { const personalDays = c.daysPerBottle || appSettings.daysPerBottle; const daysRemaining = c.balance * personalDays; if (daysRemaining <= 0) urgentTasks.push({...c, daysRemaining, status: 'urgent'}); else if (daysRemaining <= 2) warningTasks.push({...c, daysRemaining, status: 'warning'}); else if (daysRemaining <= 7) upcomingTasks.push({...c, daysRemaining, status: 'upcoming'}); });
+    urgentTasks.sort((a,b) => a.daysRemaining - b.daysRemaining); warningTasks.sort((a,b) => a.daysRemaining - b.daysRemaining); upcomingTasks.sort((a,b) => a.daysRemaining - b.daysRemaining);
+    const allTasks = [...urgentTasks, ...warningTasks];
+    let rankData = [];
+    if (currentRankType === 'month') { rankData = visibleCustomers.map(c => ({ ...c, rankValue: monthlyConsumption[c.id] || 0 })).filter(c => c.rankValue > 0).sort((a,b) => b.rankValue - a.rankValue); }
+    else { rankData = visibleCustomers.map(c => ({ ...c, rankValue: c.totalBottles })).sort((a,b) => b.rankValue - a.rankValue); }
+    const topCustomers = rankData.slice(0, 3);
+    let html = `<div class="performance-card"><div class="perf-title"><i class="fas fa-chart-line"></i> 今日运营概览</div><div class="perf-data"><div class="perf-item"><h3>${todayDelivered}</h3><p>今日已送 (桶)</p></div><div class="perf-item"><h3>${totalRemaining}</h3><p>客户总余量</p></div><div class="perf-item"><h3>${urgentCount}</h3><p>急需关注</p></div></div></div><div class="dash-summary-cards"><div class="dash-card danger"><div class="dash-value">${urgentTasks.length}</div><div class="dash-label">紧急断水</div></div><div class="dash-card warning"><div class="dash-value">${warningTasks.length}</div><div class="dash-label">建议今日送</div></div><div class="dash-card primary"><div class="dash-value">${upcomingTasks.length}</div><div class="dash-label">近期到期</div></div></div><div class="dash-section-title"><div class="title-left"><i class="fas fa-trophy"></i> 购水排行榜</div><div class="rank-switch"><div class="rank-btn ${currentRankType === 'month' ? 'active' : ''}" onclick="switchRankType('month')">本月</div><div class="rank-btn ${currentRankType === 'total' ? 'active' : ''}" onclick="switchRankType('total')">累计</div></div></div>`;
+    if (topCustomers.length === 0) { html += `<div style="text-align:center; padding:20px; color:#999; background:#fff; border-radius:12px;">暂无数据</div>`; }
+    else { html += `<ul class="rank-list">`; topCustomers.forEach((c, index) => { const unit = currentRankType === 'month' ? '桶 (本月)' : '桶 (累计)'; html += `<li class="rank-item" onclick="openCustomerDetail(${c.id})"><div class="rank-num">${index + 1}</div><div class="rank-name">${c.name} <span style="font-size:11px;color:#999;font-weight:normal">${c.community}</span></div><div class="rank-val">${c.rankValue} <span style="font-size:10px;font-weight:normal">${unit}</span></div></li>`; }); html += `</ul>`; }
+    html += `<div class="dash-section-title" style="margin-top:20px"><div class="title-left"><i class="fas fa-clipboard-list"></i> 今日待办 (${allTasks.length})</div></div>`;
+    if (allTasks.length === 0) { html += `<div style="text-align:center; padding:30px; color:#999; background:#fff; border-radius:12px; margin-top:10px;"><i class="fas fa-check-circle" style="font-size:40px; color:#52C41A; margin-bottom:10px;"></i><div>太棒了！今天暂无紧急配送任务</div></div>`; }
+    else { html += `<ul class="task-list">`; allTasks.forEach(c => { const isUrgent = c.status === 'urgent'; const statusClass = isUrgent ? 'urgent' : 'warning'; const statusText = isUrgent ? '紧急' : '建议'; const statusBadge = isUrgent ? 'status-urgent' : 'status-warning'; html += `<li class="task-item ${statusClass}" onclick="openCustomerDetail(${c.id})"><div class="task-info"><div class="task-name">${c.name} <span class="task-status ${statusBadge}">${statusText}</span></div><div class="task-meta"><i class="fas fa-map-marker-alt"></i> ${c.community} · 剩 ${c.balance} 桶 (约 ${Math.round(c.daysRemaining)} 天)${c.deliveryPref ? ` · <span style="color:#d46b08">${c.deliveryPref}</span>` : ''}</div></div><div class="task-action"><button class="btn-call" onclick="event.stopPropagation(); window.location.href='tel:${c.phone}'"><i class="fas fa-phone"></i></button></div></li>`; }); html += `</ul>`; }
+    if (upcomingTasks.length > 0) { html += `<div class="dash-section-title" style="color:#1890FF; margin-top:20px"><div class="title-left"><i class="fas fa-calendar-alt"></i> 近期到期提醒 (3-7天)</div></div><ul class="task-list">`; upcomingTasks.slice(0, 3).forEach(c => { html += `<li class="task-item" style="border-left-color:#1890FF; background:#f0faff" onclick="openCustomerDetail(${c.id})"><div class="task-info"><div class="task-name">${c.name}</div><div class="task-meta">预计 ${Math.round(c.daysRemaining)} 天后喝完 · 剩 ${c.balance} 桶</div></div><div class="task-action"><button class="btn-call" onclick="event.stopPropagation(); window.location.href='tel:${c.phone}'"><i class="fas fa-phone"></i></button></div></li>`; }); html += `</ul>`; }
+    container.innerHTML = html;
+}
+function switchRankType(type) { currentRankType = type; renderDashboard(); }
+
+// ===== 录入 =====
+function toggleAISection(){const s=document.getElementById('aiSection'),b=document.getElementById('aiTriggerBtn');if(s.classList.contains('hidden')){s.classList.remove('hidden');b.style.display='none'}else resetAISection()}
+function resetAISection(){document.getElementById('aiSection').classList.add('hidden');document.getElementById('aiTriggerBtn').style.display='flex';document.getElementById('aiUploadArea').classList.remove('has-image');document.getElementById('aiPlaceholder').classList.remove('hidden');document.getElementById('aiInlineImg').classList.add('hidden');document.getElementById('aiInlineImg').src='';document.getElementById('aiStatusOverlay').classList.add('hidden');document.getElementById('aiReselectBtn').classList.add('hidden');document.getElementById('aiImageInput').value=''}
+function handleImageUpload(inp){if(inp.files&&inp.files[0]){const f=inp.files[0],r=new FileReader();r.onload=e=>{document.getElementById('aiPlaceholder').classList.add('hidden');const img=document.getElementById('aiInlineImg');img.src=e.target.result;img.classList.remove('hidden');document.getElementById('aiUploadArea').classList.add('has-image');document.getElementById('aiReselectBtn').classList.remove('hidden');const ap=aiProviders.find(p=>p.enabled);const so=document.getElementById('aiStatusOverlay');so.innerText=`正在使用 ${ap?ap.name:'默认'} AI 识别中...`;so.className='ai-status-overlay';simulateAIRecognition(f.name)};r.readAsDataURL(f)}}
+function reselectImage(e){e.stopPropagation();document.getElementById('aiImageInput').click()}
+function simulateAIRecognition(fn){setTimeout(()=>{const so=document.getElementById('aiStatusOverlay');let d={name:'张三',phone:'13700137000',address:'西城区金融街8号',community:'西城区',bottles:10,wechat:'zhang_san',inGroup:'是'};if(fn.includes('李刚'))d={name:'李刚',phone:'13800138000',address:'朝阳区某某小区',community:'朝阳区',bottles:6,wechat:'ligang_wx',inGroup:'是'};else if(fn.includes('王五'))d={name:'王五',phone:'13900139000',address:'海淀区科技园',community:'海淀区',bottles:4,wechat:'wang_wu',inGroup:'否'};fillFormWithData(d);so.innerText='✅ 识别成功！已自动填充';so.classList.add('success')},1500)}
+function fillFormWithData(d){ document.getElementById('userName').value=d.name||''; document.getElementById('userPhone').value=d.phone||''; document.getElementById('address').value=d.address||''; document.getElementById('wechatId').value=d.wechat||''; document.getElementById('userCommunity').value=d.community||''; if(d.inGroup){const r=document.querySelector(`input[name="inGroup"][value="${d.inGroup}"]`);if(r)r.checked=true} if(d.bottles)document.getElementById('totalBottles').value=d.bottles; checkExistingCustomer(); if(appSettings.autoMatchPackage){const ps=document.getElementById('packageType');let bm='散订',md=Infinity;for(let i=0;i<ps.options.length;i++){const o=ps.options[i],b=parseInt(o.getAttribute('data-bottles'))||0;if(b>0&&Math.abs(b-d.bottles)<md){md=Math.abs(b-d.bottles);bm=o.value}}ps.value=bm} }
+function adjustTotal(d){const i=document.getElementById('totalBottles');let v=parseInt(i.value)+d;if(v<1)v=1;i.value=v}
+function adjustGift(d){const i=document.getElementById('giftBottles');let v=parseInt(i.value)+d;if(v<0)v=0;i.value=v}
+function checkExistingCustomer(){ const n=document.getElementById('userName').value.trim(),p=document.getElementById('userPhone').value.trim(),ab=document.getElementById('mergeAlert'); if(!n&&!p){ab.classList.add('hidden');return} const ex=customers.find(c=>(n&&c.name===n)||(p&&c.phone===p)); if(ex){document.getElementById('alertName').innerText=ex.name;document.getElementById('alertBalance').innerText=ex.balance;ab.classList.remove('hidden'); if(!window.isFromDetail){document.getElementById('wechatId').value=ex.wechat;document.getElementById('address').value=ex.address;document.getElementById('userCommunity').value=ex.community;const r=document.querySelector(`input[name="inGroup"][value="${ex.inGroup}"]`);if(r)r.checked=true} } else ab.classList.add('hidden'); }
+function submitOrder(){ const n=document.getElementById('userName').value.trim(),p=document.getElementById('userPhone').value.trim(),a=document.getElementById('address').value.trim(),cm=document.getElementById('userCommunity').value.trim(); const pa=parseInt(document.getElementById('totalBottles').value)||0,ga=parseInt(document.getElementById('giftBottles').value)||0,ta=pa+ga; if(!n||!p||!a||!cm){alert('请填写必填项');return} if(ta<=0){alert('购买或赠送桶数必须大于0');return} let cu=customers.find(c=>c.name===n||c.phone===p);const pk=document.getElementById('packageType').value; if(cu){cu.balance+=ta;cu.totalBottles+=ta;cu.address=a;cu.community=cm;cu.lastPackage=pk;alert(`老客户 ${n} 录入成功！现剩余: ${cu.balance} 桶`)} else{customers.push({id:Date.now(),name:n,phone:p,wechat:document.getElementById('wechatId').value,inGroup:document.querySelector('input[name="inGroup"]:checked').value,address:a,community:cm,balance:ta,totalBottles:ta,lastDeliveryDate:new Date().toISOString(),lastPackage:pk,assignedTo: currentWorkerId, deliveryHistory:[]});alert(`新客户 ${n} 录入成功！当前余量: ${ta} 桶`)} resetForm(); window.isFromDetail=false; switchTab('list'); }
+function resetForm(){document.getElementById('entryForm').reset();document.getElementById('totalBottles').value=6;document.getElementById('giftBottles').value=0;document.getElementById('mergeAlert').classList.add('hidden');document.getElementById('packageType').value=appSettings.defaultPackage;document.getElementById('userCommunity').value='';resetAISection()}
+
+// ===== 我的 / 登录 =====
+function updateProfileUI(){ const a=document.getElementById('profileAvatar'),n=document.getElementById('profileName'),r=document.getElementById('profileRole'),h=document.querySelector('.profile-header-card'),b=document.getElementById('btnLogout'); if(isLoggedIn){h.classList.remove('logged-out');a.classList.remove('logged-out');n.classList.remove('logged-out');r.classList.remove('logged-out');a.innerHTML='<i class="fas fa-user-tie"></i>';n.innerText='送水师傅';r.innerText='高级配送员';b.innerText='退出登录';b.className='btn-logout';b.onclick=toggleLoginStatus} else{h.classList.add('logged-out');a.classList.add('logged-out');n.classList.add('logged-out');r.classList.add('logged-out');a.innerHTML='<i class="fas fa-user"></i>';n.innerText='未登录';r.innerText='点击头像登录';b.innerText='立即登录';b.className='btn-logout btn-login';b.onclick=toggleLoginStatus} }
+function toggleLoginStatus(){if(isLoggedIn){if(confirm('确定要退出登录吗？')){isLoggedIn=false;updateProfileUI()}}else if(confirm('模拟登录：以"送水师傅"身份登录？')){isLoggedIn=true;updateProfileUI();alert('登录成功！')}}
+function handleProfileClick(){if(!isLoggedIn)toggleLoginStatus();else alert('个人资料编辑功能开发中...')}
+function clearLocalData(){if(confirm('确定清除所有缓存？(含 AI 配置、参数设置和客户档案)')){localStorage.removeItem('water_ai_providers');localStorage.removeItem('water_app_settings');localStorage.removeItem('water_customer_profiles');appSettings=Object.assign({},DEFAULT_SETTINGS);applySettingsToRuntime();alert('缓存已清除')}}
+
+// ===== AI 配置 =====
+function loadAIConfig(){const s=localStorage.getItem('water_ai_providers');if(s)try{aiProviders=JSON.parse(s)}catch(e){}}
+function saveAIConfig(){localStorage.setItem('water_ai_providers',JSON.stringify(aiProviders));alert('AI 配置已保存')}
+function renderAIConfigPage(){ const sidebar = document.getElementById('aiSidebar'); const main = document.getElementById('aiMain'); let sidebarHtml = ''; aiProviders.forEach((p, i) => { const isActive = i === currentProviderIndex ? 'active' : ''; const statusClass = p.enabled ? 'on' : ''; const statusText = p.enabled ? 'ON' : 'OFF'; sidebarHtml += `<div class="ai-sidebar-item ${isActive}" onclick="switchProvider(${i})"><div class="ai-sidebar-icon" style="background:${p.color}">${p.icon}</div><div class="ai-sidebar-name">${p.name}</div><div class="ai-sidebar-status ${statusClass}">${statusText}</div></div>`; }); sidebar.innerHTML = sidebarHtml; const p = aiProviders[currentProviderIndex]; let mh=''; if(p.models.length){ const gs={}; p.models.forEach(m=>{if(!gs[m.group])gs[m.group]=[];gs[m.group].push(m)}); for(const[g,ms]of Object.entries(gs)){ mh+=`<div class="model-group"><div class="model-group-header"><i class="fas fa-chevron-down" style="font-size:10px;margin-right:5px"></i>${g}</div>${ms.map(m=>`<div class="model-item"><span class="model-name">${m.name}</span><div class="model-actions"><span class="model-tag">嵌入</span><i class="fas fa-cog model-action-icon"></i><i class="fas fa-minus model-action-icon"></i></div></div>`).join('')}</div>`; } } else { mh='<div style="padding:20px;text-align:center;color:#999;font-size:13px">暂无模型，请点击获取</div>'; } main.innerHTML = `<div class="config-card"><div class="config-header"><div class="config-title"><div class="provider-icon" style="background:${p.color};width:24px;height:24px;font-size:12px">${p.icon}</div>${p.name}</div><div class="config-switch ${p.enabled?'on':''}" onclick="toggleProviderStatus()"></div></div><div class="config-form-group"><label class="config-label">API 密钥</label><div class="config-input-wrapper"><div class="password-wrapper" style="flex:1"><input type="password" id="cfgApiKey" class="config-input" value="${p.apiKey}" placeholder="请输入 API Key"><i class="fas fa-eye-slash toggle-password" onclick="togglePasswordVisibility()"></i></div><button class="config-btn" onclick="testApiKey()">检测</button></div><div style="display:flex;justify-content:space-between;margin-top:6px"><a href="#" class="config-link">点击这里获取密钥</a><span class="config-hint">多个密钥使用逗号分隔</span></div></div><div class="config-form-group"><label class="config-label">API 地址</label><div class="config-input-wrapper"><input type="text" id="cfgBaseUrl" class="config-input" value="${p.baseUrl}" placeholder="https://api.example.com"></div><div class="config-hint">预览: ${p.baseUrl?p.baseUrl+'/v1/chat/completions':'...'}</div></div><div class="config-form-group"><div class="model-section-header"><label class="config-label" style="margin:0">模型 <span class="model-count">${p.models.length}</span></label><button class="btn-fetch-models" onclick="fetchModels()"><i class="fas fa-sync-alt"></i> 获取模型列表</button></div><div class="model-list">${mh}</div><button class="btn-add-model" onclick="openAddModelModal()"><i class="fas fa-plus"></i> 添加</button></div><div style="margin-top:20px;text-align:right"><button class="config-btn primary" onclick="saveCurrentProviderConfig()" style="padding:10px 20px;border-radius:6px">保存配置</button></div></div>`; }
+function togglePasswordVisibility() { const input = document.getElementById('cfgApiKey'); const icon = document.querySelector('.toggle-password'); if (input.type === 'password') { input.type = 'text'; icon.classList.remove('fa-eye-slash'); icon.classList.add('fa-eye'); } else { input.type = 'password'; icon.classList.remove('fa-eye'); icon.classList.add('fa-eye-slash'); } }
+function switchProvider(i){currentProviderIndex=i;renderAIConfigPage()}
+function toggleProviderStatus(){aiProviders[currentProviderIndex].enabled=!aiProviders[currentProviderIndex].enabled;renderAIConfigPage()}
+function testApiKey(){if(!document.getElementById('cfgApiKey').value){alert('请输入 Key');return}alert('模拟检测：连接成功！')}
+function fetchModels(){alert('模拟获取模型列表...');setTimeout(()=>{if(!aiProviders[currentProviderIndex].models.length){aiProviders[currentProviderIndex].models=[{name:'Model-A-v1',group:'Standard'},{name:'Model-B-Pro',group:'Pro'}];renderAIConfigPage()}},1000)}
+function saveCurrentProviderConfig(){aiProviders[currentProviderIndex].apiKey=document.getElementById('cfgApiKey').value;aiProviders[currentProviderIndex].baseUrl=document.getElementById('cfgBaseUrl').value;saveAIConfig()}
+function openAddModelModal() { document.getElementById('addModelName').value = ''; document.getElementById('addModelType').value = 'OpenAI'; updateAddModelPreview(); const modal = document.getElementById('addModelModal'); modal.classList.remove('hidden'); void modal.offsetWidth; modal.classList.add('active'); }
+function closeAddModelModal() { const modal = document.getElementById('addModelModal'); modal.classList.remove('active'); setTimeout(() => modal.classList.add('hidden'), 300); }
+function updateAddModelPreview() { const name = document.getElementById('addModelName').value; const preview = document.getElementById('addModelIconPreview'); preview.innerText = name ? name.charAt(0).toUpperCase() : 'P'; }
+function confirmAddModel() { const name = document.getElementById('addModelName').value.trim(); const type = document.getElementById('addModelType').value; if (!name) { alert('请输入提供商名称'); return; } alert(`已添加提供商: ${name} (${type})\n(此为模拟操作)`); closeAddModelModal(); }
+
+// ===== 参数设置 =====
+function loadAppSettings(){const s=localStorage.getItem('water_app_settings');if(s)try{appSettings=Object.assign({},DEFAULT_SETTINGS,JSON.parse(s))}catch(e){}}
+function applySettingsToRuntime(){DAYS_PER_BOTTLE=appSettings.daysPerBottle;BUCKETS_PER_CASE=appSettings.bucketsPerCase}
+function saveAppSettings(){if(appSettings.warningDays<=appSettings.criticalDays){alert('橙色预警天数必须大于红色预警天数');return}localStorage.setItem('water_app_settings',JSON.stringify(appSettings));applySettingsToRuntime();alert('设置已保存并生效')}
+function restoreDefaultSettings(){if(confirm('确定恢复默认参数吗？')){appSettings=Object.assign({},DEFAULT_SETTINGS);localStorage.setItem('water_app_settings',JSON.stringify(appSettings));applySettingsToRuntime();renderSettingsPage();alert('已恢复默认参数')}}
+function adjustSetting(k,d){const l=SETTING_LIMITS[k];let v=(parseInt(appSettings[k])||0)+d;if(v<l.min)v=l.min;if(v>l.max)v=l.max;appSettings[k]=v;applySettingsToRuntime();renderSettingsPage()}
+function toggleSetting(k){appSettings[k]=!appSettings[k];renderSettingsPage()}
+function renderSettingsPage(){ 
+    const ps=document.getElementById('packageType'); 
+    const po=Array.from(ps.options).map(o=>`<option value="${o.value}" ${o.value===appSettings.defaultPackage?'selected':''}>${o.text}</option>`).join(''); 
+    document.getElementById('settingsContent').innerHTML=`
+        <div class="config-card"><div class="settings-group-title"><i class="fas fa-tint"></i> 饮用估算 (全局默认)</div><div class="setting-row"><div class="setting-info"><div class="setting-name">每桶水饮用天数</div><div class="setting-desc">未单独设置的客户按"${appSettings.daysPerBottle}天/桶"估算</div></div><div class="setting-stepper"><button onclick="adjustSetting('daysPerBottle',-1)">-</button><input readonly value="${appSettings.daysPerBottle}"><button onclick="adjustSetting('daysPerBottle',1)">+</button></div></div><div class="setting-row"><div class="setting-info"><div class="setting-name">每件水含桶数</div><div class="setting-desc">配送时 1件 = ${appSettings.bucketsPerCase}桶</div></div><div class="setting-stepper"><button onclick="adjustSetting('bucketsPerCase',-1)">-</button><input readonly value="${appSettings.bucketsPerCase}"><button onclick="adjustSetting('bucketsPerCase',1)">+</button></div></div></div>
+        <div class="config-card"><div class="settings-group-title"><i class="fas fa-bell"></i> 提醒阈值</div><div class="setting-row"><div class="setting-info"><div class="setting-name">急需送水阈值（桶）</div><div class="setting-desc">余量 ≤ ${appSettings.urgentBalance} 桶进入急需名单</div></div><div class="setting-stepper"><button onclick="adjustSetting('urgentBalance',-1)">-</button><input readonly value="${appSettings.urgentBalance}"><button onclick="adjustSetting('urgentBalance',1)">+</button></div></div><div class="setting-row"><div class="setting-info"><div class="setting-name">红色预警天数</div><div class="setting-desc">≤ ${appSettings.criticalDays} 天显示红色"仅剩X天!"</div></div><div class="setting-stepper"><button onclick="adjustSetting('criticalDays',-1)">-</button><input readonly value="${appSettings.criticalDays}"><button onclick="adjustSetting('criticalDays',1)">+</button></div></div><div class="setting-row"><div class="setting-info"><div class="setting-name">橙色预警天数</div><div class="setting-desc">≤ ${appSettings.warningDays} 天显示橙色提醒</div></div><div class="setting-stepper"><button onclick="adjustSetting('warningDays',-1)">-</button><input readonly value="${appSettings.warningDays}"><button onclick="adjustSetting('warningDays',1)">+</button></div></div></div>
+        <div class="config-card"><div class="settings-group-title"><i class="fas fa-edit"></i> 录入默认</div><div class="setting-row"><div class="setting-info"><div class="setting-name">默认套餐</div><div class="setting-desc">新建录入时的初始套餐</div></div><select class="setting-select" onchange="appSettings.defaultPackage=this.value">${po}</select></div><div class="setting-row"><div class="setting-info"><div class="setting-name">AI 自动匹配套餐</div><div class="setting-desc">识别后按桶数自动选择最接近套餐</div></div><div class="config-switch ${appSettings.autoMatchPackage?'on':''}" onclick="toggleSetting('autoMatchPackage')"></div></div></div>
+        <div class="config-card"><div class="settings-group-title"><i class="fas fa-clock"></i> 通知提醒</div><div class="setting-row"><div class="setting-info"><div class="setting-name">每日配送提醒</div><div class="setting-desc">每天定时提醒查看急需送水名单</div></div><div class="config-switch ${appSettings.dailyReminder?'on':''}" onclick="toggleSetting('dailyReminder')"></div></div><div class="setting-row"><div class="setting-info"><div class="setting-name">提醒时间</div></div><input type="time" class="setting-time" value="${appSettings.reminderTime}" ${appSettings.dailyReminder?'':'disabled'} onchange="appSettings.reminderTime=this.value"></div></div>
+        <div class="config-card"><div class="settings-group-title"><i class="fas fa-shield-alt"></i> 权限管理</div><div class="setting-row"><div class="setting-info"><div class="setting-name">开放所有权限</div><div class="setting-desc">允许送水工查看所有客户 (慎用)</div></div><div class="config-switch ${appSettings.openPermissions?'on':''}" onclick="toggleSetting('openPermissions')"></div></div></div>
+        <div class="settings-footer"><button class="btn-restore" onclick="restoreDefaultSettings()">恢复默认</button><button class="btn-save-settings" onclick="saveAppSettings()">保存设置</button></div>`; 
+}
+
+// ===== 客户档案管理 =====
+function renderCustomerProfiles() { const container = document.getElementById('profilesContent'); const paginationContainer = document.getElementById('profilesPagination'); const searchVal = document.getElementById('profileSearchInput').value.trim().toLowerCase(); let filtered = customers.filter(c => { return c.name.toLowerCase().includes(searchVal) || c.phone.includes(searchVal) || (c.wechat && c.wechat.toLowerCase().includes(searchVal)); }).sort((a,b) => a.name.localeCompare(b.name)); const totalItems = filtered.length; const totalPages = Math.ceil(totalItems / PROFILE_PAGE_SIZE) || 1; if (profileCurrentPage > totalPages) profileCurrentPage = totalPages; const start = (profileCurrentPage - 1) * PROFILE_PAGE_SIZE; const end = start + PROFILE_PAGE_SIZE; const pageData = filtered.slice(start, end); let html = ''; if (pageData.length === 0) { html = '<div style="text-align:center;padding:30px;color:#999">暂无匹配客户</div>'; } else { pageData.forEach(c => { const daysText = c.daysPerBottle ? `${c.daysPerBottle} 天/桶 (自定义)` : `${appSettings.daysPerBottle} 天/桶 (默认)`; const prefText = c.deliveryPref || '无'; const notesText = c.notes || '无'; const wechatText = c.wechat || '<span style="color:#ccc">未填写</span>'; html += `<div class="profile-item"><div class="profile-item-header"><span class="profile-item-name">${c.name}</span><span class="profile-item-community">${c.community}</span></div><div class="profile-item-body"><div style="flex:1"><div style="margin-bottom:4px"><i class="fab fa-weixin" style="color:#07c160;width:16px"></i> ${wechatText}</div><div style="margin-bottom:4px"><i class="fas fa-tint" style="color:#13c2c2;width:16px"></i> ${daysText}</div><div style="margin-bottom:4px"><i class="fas fa-truck" style="color:#d46b08;width:16px"></i> ${prefText}</div><div style="color:#999;font-size:12px"><i class="fas fa-sticky-note" style="width:16px"></i> ${notesText}</div></div></div><div class="profile-actions"><button class="btn-edit-profile" onclick="openEditProfileModal(${c.id})"><i class="fas fa-edit"></i> 编辑档案</button></div></div>`; }); } container.innerHTML = html; let pagHtml = ''; if (totalPages > 1) { pagHtml += `<button class="page-btn" onclick="changeProfilePage(-1)" ${profileCurrentPage === 1 ? 'disabled' : ''}>上一页</button><span class="page-info">${profileCurrentPage} / ${totalPages}</span><button class="page-btn" onclick="changeProfilePage(1)" ${profileCurrentPage === totalPages ? 'disabled' : ''}>下一页</button>`; } paginationContainer.innerHTML = pagHtml; }
+function changeProfilePage(delta) { profileCurrentPage += delta; renderCustomerProfiles(); document.getElementById('profilesContent').scrollTop = 0; }
+function openEditProfileModal(id) { editingCustomerId = id; const c = customers.find(x => x.id === id); if (!c) return; document.getElementById('editName').value = c.name; document.getElementById('editWechat').value = c.wechat || ''; document.getElementById('editDays').value = c.daysPerBottle || ''; document.getElementById('editPref').value = c.deliveryPref || ''; document.getElementById('editNotes').value = c.notes || ''; document.getElementById('globalDaysHint').innerText = appSettings.daysPerBottle; const modal = document.getElementById('editProfileModal'); modal.classList.remove('hidden'); void modal.offsetWidth; modal.classList.add('active'); }
+function closeEditProfileModal() { const modal = document.getElementById('editProfileModal'); modal.classList.remove('active'); setTimeout(() => modal.classList.add('hidden'), 300); editingCustomerId = null; }
+function saveCustomerProfile() { if (!editingCustomerId) return; const c = customers.find(x => x.id === editingCustomerId); if (!c) return; const wechatVal = document.getElementById('editWechat').value.trim(); const daysVal = document.getElementById('editDays').value; const prefVal = document.getElementById('editPref').value; const notesVal = document.getElementById('editNotes').value.trim(); c.wechat = wechatVal; if (daysVal === '' || parseInt(daysVal) === 0) { delete c.daysPerBottle; } else { let d = parseInt(daysVal); if (d < 1) d = 1; if (d > 60) d = 60; c.daysPerBottle = d; } c.deliveryPref = prefVal; c.notes = notesVal; saveCustomerProfiles(); closeEditProfileModal(); renderCustomerProfiles(); if (document.getElementById('page-detail').classList.contains('active') && currentCustomerId === editingCustomerId) { openCustomerDetail(editingCustomerId); } alert('档案已保存'); }
+function saveCustomerProfiles() { const profiles = {}; customers.forEach(c => { profiles[c.id] = { wechat: c.wechat, daysPerBottle: c.daysPerBottle, deliveryPref: c.deliveryPref, notes: c.notes }; }); localStorage.setItem('water_customer_profiles', JSON.stringify(profiles)); }
+function loadCustomerProfiles() { const saved = localStorage.getItem('water_customer_profiles'); if (saved) { try { const profiles = JSON.parse(saved); customers.forEach(c => { if (profiles[c.id]) { if (profiles[c.id].wechat !== undefined) c.wechat = profiles[c.id].wechat; if (profiles[c.id].daysPerBottle) c.daysPerBottle = profiles[c.id].daysPerBottle; if (profiles[c.id].deliveryPref) c.deliveryPref = profiles[c.id].deliveryPref; if (profiles[c.id].notes) c.notes = profiles[c.id].notes; } }); } catch(e) {} } }
+
+// ===== 导出与恢复功能 =====
+function showExportModal() { const modal = document.getElementById('exportModal'); modal.classList.remove('hidden'); void modal.offsetWidth; modal.classList.add('active'); }
+function closeExportModal() { const modal = document.getElementById('exportModal'); modal.classList.remove('active'); setTimeout(() => modal.classList.add('hidden'), 300); }
+function exportData(format) {
+    if (format === 'json') {
+        const dataStr = JSON.stringify(customers, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        const dateStr = new Date().toISOString().slice(0,10);
+        link.setAttribute("download", `客户数据备份_${dateStr}.json`);
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        closeExportModal(); alert('备份文件已下载！请妥善保管此文件用于恢复数据。');
+    } else {
+        const headers = ["姓名", "电话", "微信", "小区", "地址", "余量(桶)", "总购水", "习惯(天/桶)", "偏好", "备注"];
+        const rows = customers.map(c => [c.name, c.phone, c.wechat || '', c.community, c.address, c.balance, c.totalBottles, c.daysPerBottle || appSettings.daysPerBottle, c.deliveryPref || '', c.notes || '']);
+        let csvContent = "\uFEFF"; csvContent += headers.join(",") + "\n";
+        rows.forEach(row => { const processedRow = row.map(field => { const str = String(field); if (str.includes(',') || str.includes('"') || str.includes('\n')) { return '"' + str.replace(/"/g, '""') + '"'; } return str; }); csvContent += processedRow.join(",") + "\n"; });
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        const dateStr = new Date().toISOString().slice(0,10);
+        link.setAttribute("download", `客户数据_${dateStr}.csv`);
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        closeExportModal(); alert('导出成功！文件已下载。');
+    }
+}
+function restoreData() {
+    if (!confirm('警告：恢复数据将覆盖当前所有客户信息！\n请确保已选择正确的备份文件 (.json)。\n\n是否继续？')) return;
+    document.getElementById('restoreFileInput').click();
+}
+function handleRestoreFile(input) {
+    const file = input.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const jsonData = JSON.parse(e.target.result);
+            if (!Array.isArray(jsonData)) throw new Error('文件格式错误：不是有效的客户数据数组');
+            if (jsonData.length > 0 && !jsonData[0].name) throw new Error('文件格式错误：缺少必要字段');
+            customers = jsonData;
+            renderCustomers(); renderDashboard(); renderCustomerProfiles();
+            alert(`数据恢复成功！\n共恢复 ${customers.length} 位客户信息。`);
+        } catch (err) { alert('恢复失败：' + err.message + '\n请确保选择的是本软件导出的 .json 备份文件。'); }
+    };
+    reader.onerror = function() { alert('文件读取失败'); };
+    reader.readAsText(file);
+    input.value = '';
+}
+
+// ===== 新增：团队管理逻辑 (重构) =====
+
+// 渲染团队管理页
+function renderTeamManage() {
+    // 1. 渲染工人 Tabs
+    const tabsContainer = document.getElementById('workerTabsContainer');
+    let tabsHtml = `<div class="worker-tab ${selectedWorkerId === 'all' ? 'active' : ''}" onclick="selectWorker('all')">全部/未分配</div>`;
+    workers.forEach(w => {
+        tabsHtml += `<div class="worker-tab ${selectedWorkerId === w.id ? 'active' : ''}" onclick="selectWorker('${w.id}')">${w.name}</div>`;
+    });
+    tabsContainer.innerHTML = tabsHtml;
+
+    // 2. 渲染客户列表
+    const listContainer = document.getElementById('teamCustomerListContainer');
+    const addBtn = document.getElementById('btnAddCustomerToWorker');
+    
+    let filteredCustomers = [];
+    if (selectedWorkerId === 'all') {
+        // 显示未分配的客户
+        filteredCustomers = customers.filter(c => !c.assignedTo);
+        addBtn.style.display = 'none'; // 未分配池不能直接"添加"，只能从别人那移除或者在别处添加
+    } else {
+        // 显示选中工人的客户
+        filteredCustomers = customers.filter(c => c.assignedTo === selectedWorkerId);
+        addBtn.style.display = 'block'; // 显示添加按钮
+    }
+
+    if (filteredCustomers.length === 0) {
+        listContainer.innerHTML = '<div style="text-align:center; padding:20px; color:#999;">暂无负责客户</div>';
+    } else {
+        listContainer.innerHTML = filteredCustomers.map(c => `
+            <div class="team-customer-item">
+                <div>
+                    <div class="team-customer-info">${c.name} <span style="color:#999">(${c.community})</span></div>
+                    <div class="team-customer-meta">${c.phone} | 余量: ${c.balance}</div>
+                </div>
+                ${selectedWorkerId !== 'all' ? `<button class="btn-remove-assign" onclick="removeAssignment(${c.id})">移除</button>` : ''}
+            </div>
+        `).join('');
+    }
+}
+
+// 选择工人
+function selectWorker(id) {
+    selectedWorkerId = id;
+    renderTeamManage();
+}
+
+// 移除分配
+function removeAssignment(customerId) {
+    if (!confirm('确定将该客户移入未分配池吗？')) return;
+    const c = customers.find(x => x.id === customerId);
+    if (c) {
+        c.assignedTo = null;
+        renderTeamManage();
+    }
+}
+
+// 显示添加送水工弹窗
+function showAddWorkerModal() {
+    document.getElementById('newWorkerName').value = '';
+    document.getElementById('newWorkerWechat').value = '';
+    const modal = document.getElementById('addWorkerModal');
+    modal.classList.remove('hidden');
+    void modal.offsetWidth;
+    modal.classList.add('active');
+}
+
+function closeAddWorkerModal() {
+    const modal = document.getElementById('addWorkerModal');
+    modal.classList.remove('active');
+    setTimeout(() => modal.classList.add('hidden'), 300);
+}
+
+function confirmAddWorker() {
+    const name = document.getElementById('newWorkerName').value.trim();
+    const wechat = document.getElementById('newWorkerWechat').value.trim();
+    if (!name) { alert('请输入姓名'); return; }
+    
+    workers.push({ id: 'w_' + Date.now(), name: name, wechat: wechat });
+    closeAddWorkerModal();
+    renderTeamManage();
+    alert('添加成功');
+}
+
+// 显示分配客户弹窗 (从未分配池选)
+function showAssignCustomerModal() {
+    const unassigned = customers.filter(c => !c.assignedTo);
+    const listContainer = document.getElementById('unassignedCustomerList');
+    
+    if (unassigned.length === 0) {
+        listContainer.innerHTML = '<div style="text-align:center; padding:20px; color:#999;">没有未分配的客户</div>';
+    } else {
+        listContainer.innerHTML = unassigned.map(c => `
+            <div class="team-customer-item" style="margin-bottom:8px;">
+                <div>
+                    <div class="team-customer-info">${c.name}</div>
+                    <div class="team-customer-meta">${c.community}</div>
+                </div>
+                <button class="assign-btn" onclick="assignToCurrentWorker(${c.id})">分配</button>
+            </div>
+        `).join('');
+    }
+    
+    const modal = document.getElementById('assignCustomerModal');
+    modal.classList.remove('hidden');
+    void modal.offsetWidth;
+    modal.classList.add('active');
+}
+
+function closeAssignCustomerModal() {
+    const modal = document.getElementById('assignCustomerModal');
+    modal.classList.remove('active');
+    setTimeout(() => modal.classList.add('hidden'), 300);
+}
+
+function assignToCurrentWorker(customerId) {
+    const c = customers.find(x => x.id === customerId);
+    if (c) {
+        c.assignedTo = selectedWorkerId;
+        closeAssignCustomerModal();
+        renderTeamManage();
+    }
+}
+</script>
+</body>
+</html>
