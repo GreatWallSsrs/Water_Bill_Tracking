@@ -48,3 +48,6 @@ pnpm-debug.log*
 .codegraph
 node-compile-cache/
 .codegraph/
+
+# Local dev log
+dev.log

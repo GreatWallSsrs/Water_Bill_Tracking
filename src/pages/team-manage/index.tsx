@@ -1,21 +1,26 @@
 import { useState } from 'react'
 import { View, Text, ScrollView } from '@tarojs/components'
-import { Input } from '@/components/ui/input'
 import Taro from '@tarojs/taro'
-import { ArrowLeft, UserPlus, X, Users, Plus } from 'lucide-react-taro'
-import { getWorkers, saveWorkers, getCustomers, saveCustomers, type Worker } from '@/utils/store'
+import { ArrowLeft, UserPlus, Plus } from 'lucide-react-taro'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
+import { getWorkers, saveWorkers, getCustomers, saveCustomers, type Worker, type Customer } from '@/utils/store'
 
 export default function TeamManage() {
   const [workers, setWorkers] = useState<Worker[]>(getWorkers())
+  const [customers, setCustomers] = useState<Customer[]>(getCustomers())
+  // 'all' 表示"全部/未分配"视图，否则为选中的工人 id
+  const [selectedWorkerId, setSelectedWorkerId] = useState<string>('all')
   const [showAdd, setShowAdd] = useState(false)
   const [newWorker, setNewWorker] = useState({ name: '', wechat: '' })
-  const [assigningWorker, setAssigningWorker] = useState<string | null>(null)
+  const [showAssign, setShowAssign] = useState(false)
 
-  const customers = getCustomers()
+  const reloadCustomers = () => setCustomers(getCustomers())
 
   const addWorker = () => {
-    if (!newWorker.name || !newWorker.wechat) {
-      Taro.showToast({ title: '请填写完整信息', icon: 'none' })
+    if (!newWorker.name) {
+      Taro.showToast({ title: '请输入姓名', icon: 'none' })
       return
     }
     const worker: Worker = { id: `w_${Date.now()}`, name: newWorker.name, wechat: newWorker.wechat }
@@ -27,53 +32,44 @@ export default function TeamManage() {
     Taro.showToast({ title: '已添加', icon: 'success' })
   }
 
-  const removeWorker = (id: string) => {
+  const removeAssignment = (customerId: number) => {
     Taro.showModal({
-      title: '确认删除',
-      content: '确定要删除该送水工吗？',
+      title: '确认移除',
+      content: '确定将该客户移入未分配池吗？',
       success: (res) => {
         if (res.confirm) {
-          const updated = workers.filter(w => w.id !== id)
-          setWorkers(updated)
-          saveWorkers(updated)
-          // 清除该工人的客户分配
-          const allCustomers = getCustomers()
-          allCustomers.forEach(c => { if (c.assignedTo === id) c.assignedTo = null })
-          saveCustomers(allCustomers)
-          Taro.showToast({ title: '已删除', icon: 'success' })
+          const all = getCustomers()
+          const idx = all.findIndex(c => c.id === customerId)
+          if (idx >= 0) {
+            all[idx].assignedTo = null
+            saveCustomers(all)
+            reloadCustomers()
+          }
+          Taro.showToast({ title: '已移除', icon: 'success' })
         }
       }
     })
   }
 
-  const assignCustomer = (workerId: string, customerId: number) => {
-    const allCustomers = getCustomers()
-    const idx = allCustomers.findIndex(c => c.id === customerId)
+  const assignToCurrentWorker = (customerId: number) => {
+    const all = getCustomers()
+    const idx = all.findIndex(c => c.id === customerId)
     if (idx >= 0) {
-      allCustomers[idx].assignedTo = workerId
-      saveCustomers(allCustomers)
-      setAssigningWorker(null)
+      all[idx].assignedTo = selectedWorkerId
+      saveCustomers(all)
+      reloadCustomers()
+      setShowAssign(false)
       Taro.showToast({ title: '已分配', icon: 'success' })
     }
   }
 
-  const unassignCustomer = (customerId: number) => {
-    const allCustomers = getCustomers()
-    const idx = allCustomers.findIndex(c => c.id === customerId)
-    if (idx >= 0) {
-      allCustomers[idx].assignedTo = null
-      saveCustomers(allCustomers)
-      Taro.showToast({ title: '已取消分配', icon: 'success' })
-    }
-  }
+  // 当前视图下的客户列表：全部视图展示未分配客户，选中工人时展示其负责客户
+  const filteredCustomers = selectedWorkerId === 'all'
+    ? customers.filter(c => !c.assignedTo)
+    : customers.filter(c => c.assignedTo === selectedWorkerId)
 
-  const getWorkerCustomers = (workerId: string) => {
-    return customers.filter(c => c.assignedTo === workerId)
-  }
-
-  const getUnassignedCustomers = () => {
-    return customers.filter(c => !c.assignedTo)
-  }
+  const tabClass = (active: boolean) =>
+    `px-3 py-1 rounded-full whitespace-nowrap text-sm ${active ? 'bg-blue-500 text-white font-bold' : 'bg-gray-100 text-gray-500'}`
 
   return (
     <View className="flex flex-col h-full bg-gray-50">
@@ -86,134 +82,129 @@ export default function TeamManage() {
       </View>
 
       <ScrollView className="flex-1 px-4 py-4">
-        {/* 送水工列表 */}
-        <View className="bg-white rounded-xl p-4 shadow-sm mb-4">
-          <View className="flex items-center justify-between mb-3">
-            <View className="flex items-center gap-2">
-              <Users size={16} color="#1890FF" />
-              <Text className="text-sm font-bold">送水工</Text>
-            </View>
-            <View className="flex items-center gap-1 px-2 py-1 bg-blue-50 text-blue-500 border border-blue-200 rounded text-xs" onClick={() => setShowAdd(true)}>
-              <UserPlus size={16} color="#1890FF" className="mr-1" />
-              <Text className="text-xs text-blue-500">添加</Text>
-            </View>
-          </View>
-
-          {workers.map(w => {
-            const wCustomers = getWorkerCustomers(w.id)
-            return (
-              <View key={w.id} className="border-b border-gray-50 last:border-0 py-3">
-                <View className="flex items-center justify-between">
-                  <View className="flex items-center gap-3">
-                    <View className="w-10 h-10 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center">
-                      <Text className="text-base font-bold text-blue-500">{w.name.charAt(0)}</Text>
-                    </View>
-                    <View>
-                      <Text className="block text-sm font-bold">{w.name}</Text>
-                      <Text className="block text-xs text-gray-400">微信: {w.wechat}</Text>
-                      <Text className="block text-xs text-gray-400">负责 {wCustomers.length} 位客户</Text>
-                    </View>
-                  </View>
-                  <View className="flex items-center gap-2">
-                    <View className="px-2 py-1 bg-green-50 text-green-500 border border-green-200 rounded text-xs" onClick={() => setAssigningWorker(w.id)}>
-                      <Text className="text-xs text-green-500">分配</Text>
-                    </View>
-                    <View className="px-2 py-1 bg-red-50 text-red-500 border border-red-200 rounded text-xs" onClick={() => removeWorker(w.id)}>
-                      <X size={12} color="#F5222D" />
-                    </View>
-                  </View>
-                </View>
-                {/* 分配的客户 */}
-                {wCustomers.length > 0 && (
-                  <View className="mt-2 ml-13">
-                    {wCustomers.map(c => (
-                      <View key={c.id} className="flex items-center justify-between py-1">
-                        <Text className="text-xs text-gray-500">{c.name} ({c.community})</Text>
-                        <View className="text-xs text-red-400" onClick={() => unassignCustomer(c.id)}>
-                          <X size={12} color="#F5222D" />
-                        </View>
-                      </View>
-                    ))}
-                  </View>
-                )}
-              </View>
-            )
-          })}
+        {/* 添加送水工 */}
+        <View className="mb-4">
+          <Button className="w-full" onClick={() => setShowAdd(true)}>
+            <UserPlus size={16} color="#fff" />
+            <Text className="text-white">添加送水工</Text>
+          </Button>
         </View>
 
-        {/* 未分配客户 */}
-        {getUnassignedCustomers().length > 0 && (
-          <View className="bg-white rounded-xl p-4 shadow-sm">
-            <Text className="block text-sm font-bold mb-3">未分配客户</Text>
-            {getUnassignedCustomers().map(c => (
-              <View key={c.id} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
-                <View>
-                  <Text className="block text-sm">{c.name}</Text>
-                  <Text className="block text-xs text-gray-400">{c.community}</Text>
-                </View>
-                <View className="px-2 py-1 bg-blue-50 text-blue-500 border border-blue-200 rounded text-xs" onClick={() => setAssigningWorker('new')}>
-                  <Text className="text-xs text-blue-500">分配</Text>
-                </View>
+        {/* 送水工 Tab 栏 */}
+        <ScrollView scrollX className="mb-4" showScrollbar={false}>
+          <View className="flex flex-row gap-2 pb-2 border-b border-gray-200">
+            <View className={tabClass(selectedWorkerId === 'all')} onClick={() => setSelectedWorkerId('all')}>
+              <Text className={`block text-sm ${selectedWorkerId === 'all' ? 'text-white' : 'text-gray-500'}`}>全部/未分配</Text>
+            </View>
+            {workers.map(w => (
+              <View key={w.id} className={tabClass(selectedWorkerId === w.id)} onClick={() => setSelectedWorkerId(w.id)}>
+                <Text className={`block text-sm ${selectedWorkerId === w.id ? 'text-white' : 'text-gray-500'}`}>{w.name}</Text>
               </View>
             ))}
           </View>
-        )}
+        </ScrollView>
 
-        {/* 添加送水工弹窗 */}
-        {showAdd && (
-          <View className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
-            <View className="bg-white w-4/5 max-w-sm rounded-xl overflow-hidden">
-              <View className="p-4 text-center border-b border-gray-100">
-                <Text className="text-base font-bold">添加送水工</Text>
-              </View>
-              <View className="p-5">
-                <View className="mb-3">
-                  <Text className="block text-xs text-gray-500 mb-1">姓名</Text>
-                  <Input className="w-full p-3 border border-gray-200 rounded-md text-sm" placeholder="请输入姓名" value={newWorker.name} onInput={(e) => setNewWorker({ ...newWorker, name: e.detail.value })} />
-                </View>
-                <View>
-                  <Text className="block text-xs text-gray-500 mb-1">微信号</Text>
-                  <Input className="w-full p-3 border border-gray-200 rounded-md text-sm" placeholder="请输入微信号" value={newWorker.wechat} onInput={(e) => setNewWorker({ ...newWorker, wechat: e.detail.value })} />
-                </View>
-              </View>
-              <View className="flex border-t border-gray-100">
-                <View className="flex-1 py-3 text-center text-gray-500 border-r border-gray-100" onClick={() => setShowAdd(false)}>
-                  <Text className="text-sm text-gray-500">取消</Text>
-                </View>
-                <View className="flex-1 py-3 text-center text-blue-500 font-bold" onClick={addWorker}>
-                  <Text className="text-sm font-bold text-blue-500">确认</Text>
-                </View>
-              </View>
-            </View>
+        {/* 客户列表 */}
+        {filteredCustomers.length === 0 ? (
+          <View className="text-center py-10">
+            <Text className="block text-sm text-gray-400">
+              {selectedWorkerId === 'all' ? '暂无未分配客户' : '该送水工暂无负责客户'}
+            </Text>
           </View>
+        ) : (
+          filteredCustomers.map(c => (
+            <View key={c.id} className="flex items-center justify-between px-4 py-3 bg-white rounded-lg mb-2 border border-gray-100">
+              <View className="flex-1 min-w-0 mr-2">
+                <Text className="block text-sm font-medium">
+                  {c.name}
+                  <Text className="text-xs text-gray-400 font-normal"> ({c.community})</Text>
+                </Text>
+                <Text className="block text-xs text-gray-400 mt-1">{c.phone} | 余量: {c.balance} 桶</Text>
+              </View>
+              {selectedWorkerId !== 'all' && (
+                <View className="px-2 py-1 bg-red-50 border border-red-200 rounded shrink-0" onClick={() => removeAssignment(c.id)}>
+                  <Text className="text-xs text-red-500">移除</Text>
+                </View>
+              )}
+            </View>
+          ))
         )}
 
-        {/* 分配客户弹窗 */}
-        {assigningWorker && (
-          <View className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
-            <View className="bg-white w-4/5 max-w-sm rounded-xl overflow-hidden max-h-96">
-              <View className="p-4 text-center border-b border-gray-100">
-                <Text className="text-base font-bold">选择客户</Text>
-              </View>
-              <ScrollView className="p-4 max-h-64">
-                {(assigningWorker === 'new' ? getUnassignedCustomers() : customers.filter(c => !c.assignedTo)).map(c => (
-                  <View key={c.id} className="flex items-center justify-between py-2 border-b border-gray-50" onClick={() => assignCustomer(assigningWorker, c.id)}>
-                    <View>
-                      <Text className="block text-sm">{c.name}</Text>
-                      <Text className="block text-xs text-gray-400">{c.community}</Text>
-                    </View>
-                    <Plus size={14} color="#1890FF" />
-                  </View>
-                ))}
-              </ScrollView>
-              <View className="py-3 text-center text-gray-500 border-t border-gray-100" onClick={() => setAssigningWorker(null)}>
-                <Text className="text-sm text-gray-500">关闭</Text>
-              </View>
-            </View>
+        {/* 添加负责客户 (仅选中具体送水工时显示) */}
+        {selectedWorkerId !== 'all' && (
+          <View className="mt-3">
+            <Button
+              variant="outline"
+              className="w-full border-dashed border-blue-300 bg-blue-50"
+              onClick={() => setShowAssign(true)}
+            >
+              <Plus size={16} color="#1890FF" />
+              <Text className="text-blue-500">添加负责客户</Text>
+            </Button>
           </View>
         )}
         <View className="h-8" />
       </ScrollView>
+
+      {/* 添加送水工弹窗 */}
+      <Dialog open={showAdd} onOpenChange={setShowAdd}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>添加送水工</DialogTitle>
+          </DialogHeader>
+          <View className="space-y-4">
+            <View>
+              <Text className="block text-sm text-gray-500 mb-1">姓名 <Text className="text-red-500">*</Text></Text>
+              <Input placeholder="例如: 小张" value={newWorker.name} onInput={(e) => setNewWorker({ ...newWorker, name: e.detail.value })} />
+            </View>
+            <View>
+              <Text className="block text-sm text-gray-500 mb-1">微信号</Text>
+              <Input placeholder="用于登录或联系" value={newWorker.wechat} onInput={(e) => setNewWorker({ ...newWorker, wechat: e.detail.value })} />
+            </View>
+          </View>
+          <DialogFooter>
+            <Button variant="outline" className="flex-1" onClick={() => setShowAdd(false)}>
+              <Text>取消</Text>
+            </Button>
+            <Button className="flex-1" onClick={addWorker}>
+              <Text className="text-white">确定</Text>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 分配客户弹窗 */}
+      <Dialog open={showAssign} onOpenChange={setShowAssign}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>选择客户分配</DialogTitle>
+          </DialogHeader>
+          <ScrollView className="max-h-80" scrollY>
+            {customers.filter(c => !c.assignedTo).length === 0 ? (
+              <View className="text-center py-8">
+                <Text className="block text-sm text-gray-400">没有未分配的客户</Text>
+              </View>
+            ) : (
+              customers.filter(c => !c.assignedTo).map(c => (
+                <View key={c.id} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
+                  <View>
+                    <Text className="block text-sm">{c.name}</Text>
+                    <Text className="block text-xs text-gray-400">{c.community}</Text>
+                  </View>
+                  <View className="px-2 py-1 bg-blue-50 border border-blue-200 rounded shrink-0" onClick={() => assignToCurrentWorker(c.id)}>
+                    <Text className="text-xs text-blue-500">分配</Text>
+                  </View>
+                </View>
+              ))
+            )}
+          </ScrollView>
+          <DialogFooter>
+            <Button variant="outline" className="w-full" onClick={() => setShowAssign(false)}>
+              <Text>关闭</Text>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </View>
   )
 }
