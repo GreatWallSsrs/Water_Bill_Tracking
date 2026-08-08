@@ -2,9 +2,10 @@ import { useState, useCallback } from 'react'
 import { View, Text, ScrollView } from '@tarojs/components'
 import { Input } from '@/components/ui/input'
 import Taro, { useDidShow } from '@tarojs/taro'
-import { Search, Plus, MapPin, ChevronLeft, ChevronRight } from 'lucide-react-taro'
+import { Search, MapPin } from 'lucide-react-taro'
 import { getCustomers, getSettings, getCurrentRole, getDaysRemaining, type Customer } from '@/utils/store'
 import { getStatusBarHeight } from '@/lib/platform'
+import QuickEntryFab from '@/components/quick-entry-fab'
 
 const PAGE_SIZE = 10
 
@@ -12,7 +13,7 @@ export default function Index() {
   const [customers, setCustomers] = useState<Customer[]>([])
   const [searchTerm, setSearchTerm] = useState('')
   const [filterCommunity, setFilterCommunity] = useState('all')
-  const [currentPage, setCurrentPage] = useState(1)
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
 
   const loadData = useCallback(() => {
     setCustomers(getCustomers())
@@ -39,25 +40,25 @@ export default function Index() {
     .map(c => ({ ...c, daysRemaining: getDaysRemaining(c) }))
     .sort((a, b) => a.daysRemaining - b.daysRemaining)
 
-  const totalPages = Math.ceil(filtered.length / PAGE_SIZE) || 1
-  const pageData = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+  const pageData = filtered.slice(0, visibleCount)
+  const hasMore = visibleCount < filtered.length
 
   const handleSearch = (val: string) => {
     setSearchTerm(val)
-    setCurrentPage(1)
+    setVisibleCount(PAGE_SIZE)
   }
 
   const handleFilter = (comm: string) => {
     setFilterCommunity(comm)
-    setCurrentPage(1)
+    setVisibleCount(PAGE_SIZE)
+  }
+
+  const handleLoadMore = () => {
+    if (hasMore) setVisibleCount(prev => prev + PAGE_SIZE)
   }
 
   const goDetail = (id: number) => {
     Taro.navigateTo({ url: `/pages/customer-detail/index?id=${id}` })
-  }
-
-  const goEntry = () => {
-    Taro.navigateTo({ url: '/pages/order-entry/index' })
   }
 
   const getCardClass = (balance: number) => {
@@ -88,8 +89,8 @@ export default function Index() {
           />
         </View>
         {/* 筛选标签 */}
-        <ScrollView scrollX className="whitespace-nowrap mb-2">
-          <View className="flex gap-2">
+        <ScrollView scrollY className="max-h-24 mb-2">
+          <View className="flex flex-wrap gap-2 pb-2">
             <View
               className={`px-3 py-1 rounded-full text-xs flex-shrink-0 ${filterCommunity === 'all' ? 'bg-blue-500 text-white font-bold' : 'bg-gray-100 text-gray-500'}`}
               onClick={() => handleFilter('all')}
@@ -110,7 +111,7 @@ export default function Index() {
       </View>
 
       {/* 客户列表 */}
-      <ScrollView className="flex-1 px-4">
+      <ScrollView className="flex-1 px-4" scrollY onScrollToLower={handleLoadMore} lowerThreshold={80}>
         {pageData.length === 0 ? (
           <View className="text-center py-8">
             <Text className="text-gray-400 text-sm">暂无匹配客户</Text>
@@ -132,17 +133,17 @@ export default function Index() {
                 </View>
                 {/* 信息 */}
                 <View className="flex-1 min-w-0 mr-3">
-                  <View className="flex items-center gap-1 mb-1">
-                    <Text className="text-sm font-bold">{c.name}</Text>
+                  <View className="flex flex-wrap items-center gap-1 mb-1">
+                    <Text className="text-sm font-bold flex-shrink-0">{c.name}</Text>
                     {c.daysPerBottle ? (
-                      <Text className="text-xs px-1 rounded bg-cyan-50 text-cyan-500 border border-cyan-200">自定义</Text>
+                      <Text className="text-xs px-1 rounded bg-cyan-50 text-cyan-500 border border-cyan-200 flex-shrink-0 whitespace-nowrap">自定义</Text>
                     ) : null}
                     {c.deliveryPref ? (
-                      <Text className="text-xs px-1 rounded bg-amber-50 text-amber-700 border border-amber-200">{c.deliveryPref}</Text>
+                      <Text className="text-xs px-1 rounded bg-amber-50 text-amber-700 border border-amber-200 flex-shrink-0 whitespace-nowrap">{c.deliveryPref}</Text>
                     ) : null}
-                    <Text className="text-xs px-1 rounded bg-gray-100 text-gray-500">{c.community}</Text>
+                    <Text className="text-xs px-1 rounded bg-gray-100 text-gray-500 flex-shrink-0 whitespace-nowrap">{c.community}</Text>
                     {c.inGroup === '是' ? (
-                      <Text className="text-xs px-1 rounded bg-blue-50 text-blue-500">群内</Text>
+                      <Text className="text-xs px-1 rounded bg-blue-50 text-blue-500 flex-shrink-0 whitespace-nowrap">群内</Text>
                     ) : null}
                   </View>
                   <View className="flex items-center">
@@ -166,33 +167,18 @@ export default function Index() {
           })
         )}
 
-        {/* 分页 */}
-        {totalPages > 1 && (
-          <View className="flex items-center justify-center gap-4 py-4">
-            <View
-              className={`px-3 py-2 bg-white border border-gray-200 rounded text-xs ${currentPage === 1 ? 'text-gray-300' : 'text-gray-500'}`}
-              onClick={() => currentPage > 1 && setCurrentPage(currentPage - 1)}
-            >
-              <ChevronLeft size={14} color={currentPage === 1 ? '#ccc' : '#666'} />
-            </View>
-            <Text className="text-xs text-gray-500">{currentPage} / {totalPages}</Text>
-            <View
-              className={`px-3 py-2 bg-white border border-gray-200 rounded text-xs ${currentPage === totalPages ? 'text-gray-300' : 'text-gray-500'}`}
-              onClick={() => currentPage < totalPages && setCurrentPage(currentPage + 1)}
-            >
-              <ChevronRight size={14} color={currentPage === totalPages ? '#ccc' : '#666'} />
-            </View>
+        {/* 加载更多 */}
+        {pageData.length > 0 && (
+          <View className="text-center py-4">
+            <Text className="text-xs text-gray-400">
+              {hasMore ? '上拉加载更多' : '已加载全部客户'}
+            </Text>
           </View>
         )}
         <View className="h-20" />
       </ScrollView>
 
-      {/* FAB 按钮 */}
-      <View className="fixed bottom-20 right-5 z-50" onClick={goEntry}>
-        <View className="w-14 h-14 rounded-full bg-blue-500 flex items-center justify-center shadow-lg">
-          <Plus size={24} color="#fff" />
-        </View>
-      </View>
+      <QuickEntryFab />
     </View>
   )
 }

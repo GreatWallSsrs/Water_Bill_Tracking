@@ -86,9 +86,7 @@ const DEFAULT_WORKERS: Worker[] = [
 const DEFAULT_AI_PROVIDERS: AIProvider[] = [
   { id: 'silicon', name: '硅基流动', icon: 'S', color: '#722ED1', enabled: true, apiKey: '', baseUrl: 'https://api.siliconflow.cn', models: [{ name: 'BAAI/bge-m3', group: 'BAAI' }, { name: 'Pro/MiniMax-M2.5', group: 'Pro' }] },
   { id: 'minimax', name: 'MiniMax', icon: 'M', color: '#eb2f96', enabled: true, apiKey: '', baseUrl: 'https://api.minimax.chat', models: [] },
-  { id: 'deepseek', name: '深度求索', icon: 'D', color: '#1890FF', enabled: true, apiKey: '', baseUrl: 'https://api.deepseek.com', models: [] },
-  { id: 'cherry', name: 'CherryIN', icon: 'IN', color: '#f5222d', enabled: true, apiKey: '', baseUrl: '', models: [] },
-  { id: 'local', name: '本地模型', icon: 'L', color: '#999', enabled: false, apiKey: 'local', baseUrl: 'http://localhost:8080', models: [{ name: 'qwen2-vl-7b', group: 'Local' }] }
+  { id: 'deepseek', name: '深度求索', icon: 'D', color: '#1890FF', enabled: true, apiKey: '', baseUrl: 'https://api.deepseek.com', models: [] }
 ]
 
 function getDefaultCustomers(): Customer[] {

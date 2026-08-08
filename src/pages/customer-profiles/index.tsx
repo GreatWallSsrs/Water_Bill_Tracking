@@ -136,26 +136,28 @@ export default function CustomerProfiles() {
                 <Text className="text-base font-bold">{c.name}</Text>
                 <Text className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">{c.community}</Text>
               </View>
-              <View className="space-y-2 text-sm text-gray-500">
-                <View className="flex items-center gap-2">
-                  <MessageCircle size={14} color="#07c160" />
-                  <Text className="block text-sm">{c.wechat || <Text className="text-gray-300">未填写</Text>}</Text>
+              <View className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
+                <View className="flex items-center gap-1 flex-shrink-0">
+                  <MessageCircle size={12} color="#07c160" className="flex-shrink-0" />
+                  <Text className="text-xs text-gray-500">{c.wechat || <Text className="text-gray-300">未填写</Text>}</Text>
                 </View>
-                <View className="flex items-center gap-2">
-                  <Droplets size={14} color="#13c2c2" />
-                  <Text className="block text-sm">
-                    {c.daysPerBottle ? `${c.daysPerBottle} 天/桶 (自定义)` : `${settings.daysPerBottle} 天/桶 (默认)`}
+                <View className="flex items-center gap-1 flex-shrink-0">
+                  <Droplets size={12} color="#13c2c2" className="flex-shrink-0" />
+                  <Text className="text-xs text-gray-500">
+                    {c.daysPerBottle ? `${c.daysPerBottle}天/桶` : `${settings.daysPerBottle}天/桶`}
                   </Text>
                 </View>
-                <View className="flex items-center gap-2">
-                  <Truck size={14} color="#d46b08" />
-                  <Text className="block text-sm">{c.deliveryPref || '无'}</Text>
-                </View>
-                <View className="flex items-center gap-2">
-                  <StickyNote size={14} color="#999" />
-                  <Text className="block text-sm">{c.notes || '无'}</Text>
+                <View className="flex items-center gap-1 flex-shrink-0">
+                  <Truck size={12} color="#d46b08" className="flex-shrink-0" />
+                  <Text className="text-xs text-gray-500">{c.deliveryPref || '无'}</Text>
                 </View>
               </View>
+              {c.notes ? (
+                <View className="flex items-start gap-1 mb-2">
+                  <StickyNote size={12} color="#999" className="flex-shrink-0 mt-1" />
+                  <Text className="flex-1 min-w-0 text-xs text-gray-400 break-all leading-5">{c.notes}</Text>
+                </View>
+              ) : null}
               <View className="flex justify-end mt-3">
                 <Button variant="outline" size="sm" className="border-blue-200 bg-blue-50" onClick={() => openEdit(c.id)}>
                   <Pen size={12} color="#1890FF" />

@@ -3,15 +3,31 @@ import { View, Text, ScrollView } from '@tarojs/components'
 import { Input } from '@/components/ui/input'
 import Taro, { useRouter } from '@tarojs/taro'
 import { ArrowLeft, Sparkles, Minus, Plus, CircleAlert } from 'lucide-react-taro'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { getCustomers, saveCustomers, getSettings, formatDate, type Customer } from '@/utils/store'
 import { getStatusBarHeight } from '@/lib/platform'
 
-const PACKAGES = ['散订', '套餐1', '套餐2', '套餐3', '套餐4', '套餐5']
+const PACKAGES: { value: string; price: number; bottles: number }[] = [
+  { value: '套餐1', price: 39.8, bottles: 2 },
+  { value: '套餐2', price: 79.6, bottles: 4 },
+  { value: '套餐3', price: 119.6, bottles: 6 },
+  { value: '套餐4', price: 199, bottles: 10 },
+  { value: '套餐5', price: 318.6, bottles: 16 },
+  { value: '荐面礼套餐一', price: 398, bottles: 20 },
+  { value: '荐面礼套餐二', price: 796, bottles: 40 },
+  { value: '散订', price: 0, bottles: 0 }
+]
+
+const pkgLabel = (p: { value: string; price: number; bottles: number }) =>
+  p.bottles > 0 ? `${p.value} (${p.price}元, ${p.bottles}桶)` : `${p.value}/自定义`
 
 export default function OrderEntry() {
   const router = useRouter()
   const fromDetail = router.params.fromDetail === '1'
   const settings = getSettings()
+
+  const defaultPkg = router.params.package || settings.defaultPackage
+  const defaultPkgBottles = PACKAGES.find(p => p.value === defaultPkg)?.bottles || 0
 
   const [form, setForm] = useState({
     community: router.params.community || '',
@@ -19,8 +35,8 @@ export default function OrderEntry() {
     phone: router.params.phone || '',
     wechat: router.params.wechat || '',
     inGroup: router.params.inGroup || '否',
-    packageType: router.params.package || settings.defaultPackage,
-    buckets: 0,
+    packageType: defaultPkg,
+    buckets: defaultPkgBottles > 0 ? defaultPkgBottles : 0,
     bonus: 0,
     address: router.params.address || ''
   })
@@ -39,6 +55,16 @@ export default function OrderEntry() {
         setShowMatch(true)
       }
     }
+  }
+
+  const handlePackageChange = (val: string) => {
+    const pkg = PACKAGES.find(p => p.value === val)
+    // 选择套餐时自动填入购买桶数（散订除外）
+    setForm(prev => ({
+      ...prev,
+      packageType: val,
+      buckets: pkg && pkg.bottles > 0 ? pkg.bottles : prev.buckets
+    }))
   }
 
   const handleAI = () => {
@@ -164,63 +190,76 @@ export default function OrderEntry() {
 
         {/* 表单 */}
         <View className="bg-white rounded-xl p-4 shadow-sm">
-          <View className="mb-3">
-            <Text className="block text-xs text-gray-500 mb-1">小区 *</Text>
-            <Input className="w-full p-3 border border-gray-200 rounded-md text-sm" placeholder="如: 朝阳区" value={form.community} onInput={(e) => updateField('community', e.detail.value)} />
+          <View className="flex gap-3 mb-3">
+            <View className="flex-1 min-w-0">
+              <Text className="block text-xs text-gray-500 mb-1">小区 *</Text>
+              <Input className="w-full p-3 border border-gray-200 rounded-md text-sm" placeholder="如: 朝阳区" value={form.community} onInput={(e) => updateField('community', e.detail.value)} />
+            </View>
+            <View className="flex-1 min-w-0">
+              <Text className="block text-xs text-gray-500 mb-1">姓名 *</Text>
+              <Input className="w-full p-3 border border-gray-200 rounded-md text-sm" placeholder="客户姓名" value={form.name} onInput={(e) => updateField('name', e.detail.value)} />
+            </View>
           </View>
-          <View className="mb-3">
-            <Text className="block text-xs text-gray-500 mb-1">姓名 *</Text>
-            <Input className="w-full p-3 border border-gray-200 rounded-md text-sm" placeholder="请输入客户姓名" value={form.name} onInput={(e) => updateField('name', e.detail.value)} />
+          <View className="flex gap-3 mb-3">
+            <View className="flex-1 min-w-0">
+              <Text className="block text-xs text-gray-500 mb-1">手机号 *</Text>
+              <Input className="w-full p-3 border border-gray-200 rounded-md text-sm" placeholder="手机号" type="number" value={form.phone} onInput={(e) => updateField('phone', e.detail.value)} />
+            </View>
+            <View className="flex-1 min-w-0">
+              <Text className="block text-xs text-gray-500 mb-1">微信号</Text>
+              <Input className="w-full p-3 border border-gray-200 rounded-md text-sm" placeholder="微信号" value={form.wechat} onInput={(e) => updateField('wechat', e.detail.value)} />
+            </View>
           </View>
-          <View className="mb-3">
-            <Text className="block text-xs text-gray-500 mb-1">手机号 *</Text>
-            <Input className="w-full p-3 border border-gray-200 rounded-md text-sm" placeholder="请输入手机号" type="number" value={form.phone} onInput={(e) => updateField('phone', e.detail.value)} />
+          <View className="flex gap-3 mb-3">
+            <View className="flex-1 min-w-0">
+              <Text className="block text-xs text-gray-500 mb-1">是否在群</Text>
+              <View className="flex gap-2">
+                {['是', '否'].map(v => (
+                  <View key={v} className={`flex-1 py-2 rounded-md text-center text-sm border ${form.inGroup === v ? 'bg-blue-50 border-blue-500 text-blue-500 font-bold' : 'bg-gray-50 border-gray-200 text-gray-500'}`} onClick={() => updateField('inGroup', v)}>
+                    <Text className={`text-sm ${form.inGroup === v ? 'text-blue-500 font-bold' : 'text-gray-500'}`}>{v}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+            <View className="flex-1 min-w-0">
+              <Text className="block text-xs text-gray-500 mb-1">套餐类型</Text>
+              <Select value={form.packageType} onValueChange={handlePackageChange}>
+                <SelectTrigger className="w-full h-10">
+                  <SelectValue placeholder="请选择套餐" />
+                </SelectTrigger>
+                <SelectContent>
+                  {PACKAGES.map(p => (
+                    <SelectItem key={p.value} value={p.value}>
+                      {pkgLabel(p)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </View>
           </View>
-          <View className="mb-3">
-            <Text className="block text-xs text-gray-500 mb-1">微信号</Text>
-            <Input className="w-full p-3 border border-gray-200 rounded-md text-sm" placeholder="请输入微信号" value={form.wechat} onInput={(e) => updateField('wechat', e.detail.value)} />
-          </View>
-          <View className="mb-3">
-            <Text className="block text-xs text-gray-500 mb-1">是否在群</Text>
-            <View className="flex gap-3">
-              {['是', '否'].map(v => (
-                <View key={v} className={`flex-1 py-2 rounded-md text-center text-sm border ${form.inGroup === v ? 'bg-blue-50 border-blue-500 text-blue-500 font-bold' : 'bg-gray-50 border-gray-200 text-gray-500'}`} onClick={() => updateField('inGroup', v)}>
-                  <Text className={`text-sm ${form.inGroup === v ? 'text-blue-500 font-bold' : 'text-gray-500'}`}>{v}</Text>
+          <View className="flex gap-3 mb-3">
+            <View className="flex-1 min-w-0">
+              <Text className="block text-xs text-gray-500 mb-1">购买桶数 *</Text>
+              <View className="flex items-center border border-gray-200 rounded-md overflow-hidden">
+                <View className="w-9 h-9 flex items-center justify-center bg-gray-100 flex-shrink-0" onClick={() => updateField('buckets', Math.max(0, form.buckets - 1))}>
+                  <Minus size={16} color="#F5222D" />
                 </View>
-              ))}
-            </View>
-          </View>
-          <View className="mb-3">
-            <Text className="block text-xs text-gray-500 mb-1">套餐类型</Text>
-            <View className="flex flex-wrap gap-2">
-              {PACKAGES.map(p => (
-                <View key={p} className={`px-3 py-2 rounded-md text-xs border ${form.packageType === p ? 'bg-blue-50 border-blue-500 text-blue-500 font-bold' : 'bg-gray-50 border-gray-200 text-gray-500'}`} onClick={() => updateField('packageType', p)}>
-                  <Text className={`text-xs ${form.packageType === p ? 'text-blue-500 font-bold' : 'text-gray-500'}`}>{p}</Text>
+                <Input className="flex-1 h-9 text-center text-sm font-bold border-x border-gray-200 min-w-0" type="number" value={String(form.buckets)} onInput={(e) => updateField('buckets', Number(e.detail.value) || 0)} />
+                <View className="w-9 h-9 flex items-center justify-center bg-gray-100 flex-shrink-0" onClick={() => updateField('buckets', form.buckets + 1)}>
+                  <Plus size={16} color="#52C41A" />
                 </View>
-              ))}
-            </View>
-          </View>
-          <View className="mb-3">
-            <Text className="block text-xs text-gray-500 mb-1">购买桶数 *</Text>
-            <View className="flex items-center border border-gray-200 rounded-md overflow-hidden">
-              <View className="w-10 h-10 flex items-center justify-center bg-gray-100" onClick={() => updateField('buckets', Math.max(0, form.buckets - 1))}>
-                <Minus size={16} color="#F5222D" />
-              </View>
-              <Input className="flex-1 h-10 text-center text-sm font-bold border-x border-gray-200" type="number" value={String(form.buckets)} onInput={(e) => updateField('buckets', Number(e.detail.value) || 0)} />
-              <View className="w-10 h-10 flex items-center justify-center bg-gray-100" onClick={() => updateField('buckets', form.buckets + 1)}>
-                <Plus size={16} color="#52C41A" />
               </View>
             </View>
-          </View>
-          <View className="mb-3">
-            <Text className="block text-xs text-gray-500 mb-1">赠送桶数</Text>
-            <View className="flex items-center border border-gray-200 rounded-md overflow-hidden">
-              <View className="w-10 h-10 flex items-center justify-center bg-gray-100" onClick={() => updateField('bonus', Math.max(0, form.bonus - 1))}>
-                <Minus size={16} color="#F5222D" />
-              </View>
-              <Input className="flex-1 h-10 text-center text-sm font-bold border-x border-gray-200" type="number" value={String(form.bonus)} onInput={(e) => updateField('bonus', Number(e.detail.value) || 0)} />
-              <View className="w-10 h-10 flex items-center justify-center bg-gray-100" onClick={() => updateField('bonus', form.bonus + 1)}>
-                <Plus size={16} color="#52C41A" />
+            <View className="flex-1 min-w-0">
+              <Text className="block text-xs text-gray-500 mb-1">赠送桶数</Text>
+              <View className="flex items-center border border-gray-200 rounded-md overflow-hidden">
+                <View className="w-9 h-9 flex items-center justify-center bg-gray-100 flex-shrink-0" onClick={() => updateField('bonus', Math.max(0, form.bonus - 1))}>
+                  <Minus size={16} color="#F5222D" />
+                </View>
+                <Input className="flex-1 h-9 text-center text-sm font-bold border-x border-gray-200 min-w-0" type="number" value={String(form.bonus)} onInput={(e) => updateField('bonus', Number(e.detail.value) || 0)} />
+                <View className="w-9 h-9 flex items-center justify-center bg-gray-100 flex-shrink-0" onClick={() => updateField('bonus', form.bonus + 1)}>
+                  <Plus size={16} color="#52C41A" />
+                </View>
               </View>
             </View>
           </View>
