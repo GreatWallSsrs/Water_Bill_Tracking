@@ -239,8 +239,12 @@ export default function Profile() {
           style={{ background: 'linear-gradient(135deg, #1890FF, #69c0ff)' }}
           onClick={loggedIn ? undefined : goLogin}
         >
-          <View className="w-16 h-16 rounded-full flex items-center justify-center border-2 border-white border-opacity-50" style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}>
-            <Text className="text-2xl font-bold text-white">{loggedIn ? (loginUser?.name?.charAt(0) || '用') : '登'}</Text>
+          <View className="w-16 h-16 rounded-full flex items-center justify-center border-2 border-white border-opacity-50" style={{ backgroundColor: loggedIn ? 'rgba(255,255,255,0.2)' : '#e0e0e0' }}>
+            {loggedIn && loginUser ? (
+              <Text className="text-2xl font-bold text-white">{loginUser.name?.charAt(0) || '用'}</Text>
+            ) : (
+              <Users size={28} color="#999" />
+            )}
           </View>
           <View className="flex-1">
             {loggedIn && loginUser ? (
@@ -252,16 +256,10 @@ export default function Profile() {
                 </View>
               </>
             ) : (
-              <>
-                <Text className="block text-lg font-bold text-white">点击登录</Text>
-                <Text className="block text-xs text-white opacity-90 mt-1">登录后管理客户与配送</Text>
-                <View className="inline-block mt-2 px-2 py-1 rounded" style={{ backgroundColor: 'rgba(255,255,255,0.2)', color: '#fff' }}>
-                  <Text className="text-xs text-white">未登录</Text>
-                </View>
-              </>
+              <></>
             )}
           </View>
-          <ChevronRight size={16} color="rgba(255,255,255,0.6)" />
+          {loggedIn && <ChevronRight size={16} color="rgba(255,255,255,0.6)" />}
         </View>
 
         {/* 切换身份按钮 (仅登录后显示，演示用) */}
@@ -286,16 +284,10 @@ export default function Profile() {
         ))}
 
         {/* 退出登录 */}
-        {loggedIn ? (
+        {loggedIn && (
           <View className="mt-6">
             <View className="w-full py-3 bg-white border border-red-200 rounded-lg text-center" onClick={confirmLogout}>
               <Text className="text-sm font-bold text-red-500">退出登录</Text>
-            </View>
-          </View>
-        ) : (
-          <View className="mt-6">
-            <View className="w-full py-3 bg-white border border-blue-200 rounded-lg text-center" onClick={goLogin}>
-              <Text className="text-sm font-bold text-blue-500">去登录</Text>
             </View>
           </View>
         )}
