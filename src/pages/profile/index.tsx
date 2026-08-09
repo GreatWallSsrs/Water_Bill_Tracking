@@ -4,13 +4,12 @@ import Taro from '@tarojs/taro'
 import { Users, FileText, CloudDownload, Trash2, Bot, Settings, Info, ChevronRight, Database, FileSpreadsheet, FileType } from 'lucide-react-taro'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
-import { getCurrentRole, setCurrentRole, clearAllData, saveCustomers, getCustomers, getSettings, type Customer, isLoggedIn, getLoginUser, setLoginUser, setAuthToken } from '@/utils/store'
+import { clearAllData, saveCustomers, getCustomers, getSettings, type Customer, isLoggedIn, getLoginUser, setLoginUser, setAuthToken } from '@/utils/store'
 import { getStatusBarHeight, isH5 } from '@/lib/platform'
 import { Network } from '@/network'
 import QuickEntryFab from '@/components/quick-entry-fab'
 
 export default function Profile() {
-  const [role, setRole] = useState(getCurrentRole())
   const [showExport, setShowExport] = useState(false)
   const [loginUser, setLoginUserState] = useState(getLoginUser())
   const [loggedIn, setLoggedIn] = useState(isLoggedIn())
@@ -54,13 +53,6 @@ export default function Profile() {
         if (res.confirm) handleLogout()
       }
     })
-  }
-
-  const toggleRole = () => {
-    const newRole = role === 'admin' ? 'worker' : 'admin'
-    setCurrentRole(newRole)
-    setRole(newRole)
-    Taro.showToast({ title: `已切换为${newRole === 'admin' ? '服务商 (Admin)' : '送水工 (Worker)'}`, icon: 'success' })
   }
 
   const handleClearCache = () => {
@@ -249,27 +241,17 @@ export default function Profile() {
           <View className="flex-1">
             {loggedIn && loginUser ? (
               <>
-                <Text className="block text-lg font-bold text-white">{loginUser.name}</Text>
-                <Text className="block text-xs text-white opacity-90 mt-1">{loginUser.phone}</Text>
-                <View className="inline-block mt-2 px-2 py-1 rounded" style={{ backgroundColor: 'rgba(255,255,255,0.2)', color: '#fff' }}>
-                  <Text className="text-xs text-white">{loginUser.role === 'admin' ? '服务商 (Admin)' : '送水工 (Worker)'}</Text>
+                <Text className="block text-xl font-bold text-white">{loginUser.name}</Text>
+                <Text className="block text-sm text-white opacity-90 mt-1">{loginUser.role === 'admin' ? '服务商 (Admin)' : '送水工 (Worker)'}</Text>
+                <View className="inline-block mt-2 px-3 py-1 rounded bg-white bg-opacity-20">
+                  <Text className="text-xs text-white">{loginUser.role === 'admin' ? '服务商' : '送水工'}</Text>
                 </View>
               </>
             ) : (
               <></>
             )}
           </View>
-          {loggedIn && <ChevronRight size={16} color="rgba(255,255,255,0.6)" />}
         </View>
-
-        {/* 切换身份按钮 (仅登录后显示，演示用) */}
-        {loggedIn && (
-          <View className="text-center mb-4">
-            <Button variant="outline" size="sm" onClick={toggleRole}>
-              <Text className="text-xs text-gray-600">切换身份 (演示用)</Text>
-            </Button>
-          </View>
-        )}
 
         {/* 数据管理 */}
         <Text className="block text-xs text-gray-400 mb-2 pl-1">数据管理</Text>
