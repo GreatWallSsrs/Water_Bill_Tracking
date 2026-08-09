@@ -9,7 +9,8 @@ export default typeof defineAppConfig === 'function'
       'pages/settings/index',
       'pages/ai-config/index',
       'pages/customer-profiles/index',
-      'pages/team-manage/index'
+      'pages/team-manage/index',
+      'pages/login/index'
     ],
     window: {
       backgroundTextStyle: 'light',

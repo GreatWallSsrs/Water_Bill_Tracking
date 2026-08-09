@@ -23,6 +23,7 @@ export const users = pgTable(
     id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
     name: varchar("name", { length: 100 }).notNull(),
     phone: varchar("phone", { length: 20 }),
+    password_hash: varchar("password_hash", { length: 255 }), // 密码哈希
     role: varchar("role", { length: 20 }).notNull().default("worker"), // admin | worker
     wechat: varchar("wechat", { length: 100 }),
     is_active: boolean("is_active").default(true).notNull(),

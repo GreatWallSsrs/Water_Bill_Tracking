@@ -4,13 +4,57 @@ import Taro from '@tarojs/taro'
 import { Users, FileText, CloudDownload, Trash2, Bot, Settings, Info, ChevronRight, Database, FileSpreadsheet, FileType } from 'lucide-react-taro'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
-import { getCurrentRole, setCurrentRole, clearAllData, saveCustomers, getCustomers, getSettings, type Customer } from '@/utils/store'
+import { getCurrentRole, setCurrentRole, clearAllData, saveCustomers, getCustomers, getSettings, type Customer, isLoggedIn, getLoginUser, setLoginUser, setAuthToken } from '@/utils/store'
 import { getStatusBarHeight, isH5 } from '@/lib/platform'
+import { Network } from '@/network'
 import QuickEntryFab from '@/components/quick-entry-fab'
 
 export default function Profile() {
   const [role, setRole] = useState(getCurrentRole())
   const [showExport, setShowExport] = useState(false)
+  const [loginUser, setLoginUserState] = useState(getLoginUser())
+  const [loggedIn, setLoggedIn] = useState(isLoggedIn())
+
+  // Tab 显示时刷新登录状态
+  Taro.useDidShow(() => {
+    setLoggedIn(isLoggedIn())
+    setLoginUserState(getLoginUser())
+  })
+
+  const goLogin = () => {
+    Taro.navigateTo({ url: '/pages/login/index' })
+  }
+
+  const handleLogout = async () => {
+    try {
+      const token = Taro.getStorageSync('water_auth_token')
+      if (token) {
+        console.log('[Profile] 请求退出登录:', { url: '/api/auth/logout', method: 'POST' })
+        await Network.request({
+          url: '/api/auth/logout',
+          method: 'POST',
+          header: { Authorization: `Bearer ${token}` }
+        })
+      }
+    } catch (err) {
+      console.log('[Profile] 退出登录接口调用失败（忽略，本地退出）:', err)
+    }
+    setLoginUser(null)
+    setAuthToken('')
+    setLoggedIn(false)
+    setLoginUserState(null)
+    Taro.showToast({ title: '已退出登录', icon: 'success' })
+  }
+
+  const confirmLogout = () => {
+    Taro.showModal({
+      title: '确认退出',
+      content: '确定要退出当前账号吗？',
+      success: (res) => {
+        if (res.confirm) handleLogout()
+      }
+    })
+  }
 
   const toggleRole = () => {
     const newRole = role === 'admin' ? 'worker' : 'admin'
@@ -190,26 +234,44 @@ export default function Profile() {
 
       <ScrollView className="flex-1 px-4 py-4">
         {/* 个人卡片 */}
-        <View className="rounded-xl p-5 flex items-center gap-4 mb-4" style={{ background: 'linear-gradient(135deg, #1890FF, #69c0ff)' }}>
+        <View
+          className="rounded-xl p-5 flex items-center gap-4 mb-4"
+          style={{ background: 'linear-gradient(135deg, #1890FF, #69c0ff)' }}
+          onClick={loggedIn ? undefined : goLogin}
+        >
           <View className="w-16 h-16 rounded-full flex items-center justify-center border-2 border-white border-opacity-50" style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}>
-            <Text className="text-2xl font-bold text-white">{role === 'admin' ? 'A' : '张'}</Text>
+            <Text className="text-2xl font-bold text-white">{loggedIn ? (loginUser?.name?.charAt(0) || '用') : '登'}</Text>
           </View>
           <View className="flex-1">
-            <Text className="block text-lg font-bold text-white">{role === 'admin' ? '管理员' : '小张'}</Text>
-            <Text className="block text-xs text-white opacity-90 mt-1">{role === 'admin' ? '服务商 (Admin)' : '送水工 (Worker)'}</Text>
-            <View className="inline-block mt-2 px-2 py-1 rounded" style={{ backgroundColor: 'rgba(255,255,255,0.2)', color: '#fff' }}>
-              <Text className="text-xs text-white">{role === 'admin' ? '服务商' : '送水工'}</Text>
-            </View>
+            {loggedIn && loginUser ? (
+              <>
+                <Text className="block text-lg font-bold text-white">{loginUser.name}</Text>
+                <Text className="block text-xs text-white opacity-90 mt-1">{loginUser.phone}</Text>
+                <View className="inline-block mt-2 px-2 py-1 rounded" style={{ backgroundColor: 'rgba(255,255,255,0.2)', color: '#fff' }}>
+                  <Text className="text-xs text-white">{loginUser.role === 'admin' ? '服务商 (Admin)' : '送水工 (Worker)'}</Text>
+                </View>
+              </>
+            ) : (
+              <>
+                <Text className="block text-lg font-bold text-white">点击登录</Text>
+                <Text className="block text-xs text-white opacity-90 mt-1">登录后管理客户与配送</Text>
+                <View className="inline-block mt-2 px-2 py-1 rounded" style={{ backgroundColor: 'rgba(255,255,255,0.2)', color: '#fff' }}>
+                  <Text className="text-xs text-white">未登录</Text>
+                </View>
+              </>
+            )}
           </View>
           <ChevronRight size={16} color="rgba(255,255,255,0.6)" />
         </View>
 
-        {/* 切换身份按钮 (演示用) */}
-        <View className="text-center mb-4">
-          <Button variant="outline" size="sm" onClick={toggleRole}>
-            <Text className="text-xs text-gray-600">切换身份 (演示用)</Text>
-          </Button>
-        </View>
+        {/* 切换身份按钮 (仅登录后显示，演示用) */}
+        {loggedIn && (
+          <View className="text-center mb-4">
+            <Button variant="outline" size="sm" onClick={toggleRole}>
+              <Text className="text-xs text-gray-600">切换身份 (演示用)</Text>
+            </Button>
+          </View>
+        )}
 
         {/* 数据管理 */}
         <Text className="block text-xs text-gray-400 mb-2 pl-1">数据管理</Text>
@@ -224,11 +286,19 @@ export default function Profile() {
         ))}
 
         {/* 退出登录 */}
-        <View className="mt-6">
-          <View className="w-full py-3 bg-white border border-red-200 rounded-lg text-center" onClick={() => Taro.showToast({ title: '模拟退出登录', icon: 'none' })}>
-            <Text className="text-sm font-bold text-red-500">退出登录</Text>
+        {loggedIn ? (
+          <View className="mt-6">
+            <View className="w-full py-3 bg-white border border-red-200 rounded-lg text-center" onClick={confirmLogout}>
+              <Text className="text-sm font-bold text-red-500">退出登录</Text>
+            </View>
           </View>
-        </View>
+        ) : (
+          <View className="mt-6">
+            <View className="w-full py-3 bg-white border border-blue-200 rounded-lg text-center" onClick={goLogin}>
+              <Text className="text-sm font-bold text-blue-500">去登录</Text>
+            </View>
+          </View>
+        )}
         <View className="h-8" />
       </ScrollView>
 

@@ -211,6 +211,44 @@ export function setLoggedIn(val: boolean) {
   Taro.setStorageSync(KEY_LOGGED_IN, val)
 }
 
+// ===== 登录用户 =====
+export interface LoginUser {
+  id: string
+  name: string
+  phone: string
+  role: string
+}
+
+export function getLoginUser(): LoginUser | null {
+  const saved = Taro.getStorageSync('water_login_user')
+  if (!saved) return null
+  try {
+    return JSON.parse(saved as string) as LoginUser
+  } catch (_e) {
+    return null
+  }
+}
+
+export function setLoginUser(user: LoginUser | null) {
+  if (user) {
+    Taro.setStorageSync('water_login_user', JSON.stringify(user))
+  } else {
+    Taro.removeStorageSync('water_login_user')
+  }
+}
+
+export function getAuthToken(): string {
+  return Taro.getStorageSync('water_auth_token') || ''
+}
+
+export function setAuthToken(token: string) {
+  if (token) {
+    Taro.setStorageSync('water_auth_token', token)
+  } else {
+    Taro.removeStorageSync('water_auth_token')
+  }
+}
+
 // ===== 客户档案 =====
 function loadCustomerProfiles() {
   const saved = Taro.getStorageSync(KEY_CUSTOMER_PROFILES)
